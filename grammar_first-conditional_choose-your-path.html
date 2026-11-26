@@ -1,0 +1,180 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Choose Your Path: First Conditional with Clients</title>
+<style>
+  * { box-sizing: border-box; }
+  body { margin: 0; font-family: 'Segoe UI', Arial, sans-serif; background: linear-gradient(135deg, #FFE8D6 0%, #D6F5EA 100%); min-height: 100vh; padding: 18px; display: flex; justify-content: center; }
+  .wrap { max-width: 620px; width: 100%; }
+  h1 { text-align: center; color: #1E3A5F; font-size: 22px; margin: 4px 0; }
+  .sub { text-align: center; color: #E07A5F; font-weight: 600; font-size: 14px; margin-bottom: 14px; }
+  .card { background: #fff; border-radius: 18px; padding: 20px; box-shadow: 0 6px 18px rgba(30,58,95,0.12); }
+  .hidden { display: none !important; }
+  .progress { text-align: center; color: #6B8F87; font-weight: 600; font-size: 14px; margin-bottom: 10px; }
+  .story { background: #FFF8F2; border: 1px solid #F3D9C5; border-radius: 12px; padding: 14px; color: #1E3A5F; font-size: 16px; line-height: 1.5; margin-bottom: 14px; }
+  .formula { text-align: center; background: #EAF2F0; border-radius: 10px; padding: 8px; color: #1E3A5F; font-size: 14px; margin-bottom: 12px; }
+  .choice { display: block; width: 100%; text-align: left; padding: 12px 14px; margin-bottom: 10px; border-radius: 12px; border: 2px solid #D6E8E4; background: #FAFFFE; color: #1E3A5F; font-size: 15px; cursor: pointer; }
+  .choice:hover { border-color: #6B8F87; }
+  .zone { min-height: 60px; border: 2px dashed #B7C4D1; border-radius: 14px; padding: 10px; display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-bottom: 14px; background: #FAFCFB; }
+  .tile { padding: 10px 14px; border-radius: 10px; background: #FFE8D6; color: #1E3A5F; font-size: 14px; border: 2px solid #F3C9A8; cursor: pointer; }
+  .tile.placed { background: #C9E4FF; border-color: #9CC8F2; }
+  .bank { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 14px; }
+  .row { display: flex; gap: 10px; justify-content: center; flex-wrap: wrap; }
+  .btn { padding: 11px 22px; border-radius: 30px; border: none; font-size: 14px; font-weight: 600; cursor: pointer; }
+  .check { background: #1E3A5F; color: #fff; }
+  .undo { background: #EAF2F0; color: #1E3A5F; }
+  .next { background: #E07A5F; color: #fff; }
+  .fb { text-align: center; margin-top: 12px; min-height: 20px; font-weight: 600; font-size: 14px; }
+  .fb.good { color: #2F8F5B; }
+  .fb.no { color: #C1502E; }
+  .outcome { margin-top: 12px; background: #EAF7F0; border-radius: 12px; padding: 12px; color: #1E3A5F; font-size: 15px; }
+  .end { text-align: center; }
+  .end .big { font-size: 40px; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>Choose Your Path: First Conditional with Clients</h1>
+  <div class="sub">Help your client. Choose what to say, then build the sentence.</div>
+
+  <div class="card" id="game">
+    <div class="progress" id="progress"></div>
+    <div class="story" id="story"></div>
+
+    <div id="choiceBox">
+      <div style="color:#E07A5F;font-weight:700;font-size:13px;margin-bottom:8px;">WHAT DO YOU SAY?</div>
+      <div id="choices"></div>
+    </div>
+
+    <div id="buildBox" class="hidden">
+      <div class="formula">If + present simple, will + base verb (or: please + base verb)</div>
+      <div id="intro" style="color:#1E3A5F;font-size:15px;margin-bottom:10px;"></div>
+      <div class="zone" id="zone"></div>
+      <div class="bank" id="bank"></div>
+      <div class="row">
+        <button class="btn undo" id="undoBtn">Undo</button>
+        <button class="btn check" id="checkBtn">Check</button>
+        <button class="btn next hidden" id="nextBtn">Next scene</button>
+      </div>
+      <div class="fb" id="fb"></div>
+      <div class="outcome hidden" id="outcome"></div>
+    </div>
+  </div>
+
+  <div class="card end hidden" id="end">
+    <div class="big">🏁</div>
+    <h2 style="color:#1E3A5F;">Case closed!</h2>
+    <p id="score" style="color:#6B8F87;"></p>
+    <button class="btn next" onclick="location.reload()">Play again</button>
+  </div>
+</div>
+
+<script>
+// Each tile list is in the CORRECT order, plus one trap tile with the wrong verb form.
+var scenes = [
+  { story: "Mr Rossi has not sent all his documents yet. Two of them are missing.",
+    options: [
+      { label: "Ask him to send the documents today.", intro: "Build the sentence you say to Mr Rossi.", tiles: ["If you send the documents today,", "we will start the process", "on Monday."], trap: "If you will send the documents today,", outcome: "Mr Rossi sends the documents. The process starts on Monday." },
+      { label: "Tell him to bring them next week.", intro: "Build the sentence you say to Mr Rossi.", tiles: ["If you bring the documents next week,", "there will be a delay."], trap: "If you brought the documents next week,", outcome: "Mr Rossi waits a week. There is a delay." }
+    ] },
+  { story: "Ms Kim has an appointment at the office on Friday. She has not answered your email.",
+    options: [
+      { label: "Ask her to confirm the appointment today.", intro: "Build the sentence you write to Ms Kim.", tiles: ["If you confirm the appointment today,", "I will send you a reminder."], trap: "If you will confirm the appointment today,", outcome: "Ms Kim confirms. She receives a reminder on Thursday." },
+      { label: "Warn her about the cancellation.", intro: "Build the sentence you write to Ms Kim.", tiles: ["If you do not confirm the appointment,", "we will cancel it."], trap: "If you not confirm the appointment,", outcome: "Ms Kim reads your warning and answers quickly." }
+    ] },
+  { story: "Mr Weber is waiting for the approval of his application. He is nervous.",
+    options: [
+      { label: "Tell him what to do when the approval arrives.", intro: "Build the sentence. The result is an instruction.", tiles: ["If you receive the approval,", "please send us a copy."], trap: "If you will receive the approval,", outcome: "Mr Weber feels calm. He knows exactly what to do." },
+      { label: "Invite him to call the office.", intro: "Build the sentence. The result is an instruction.", tiles: ["If you have any questions,", "please call the office."], trap: "If you having any questions,", outcome: "Mr Weber feels calm. He knows he can call." }
+    ] },
+  { story: "The deadline for Mrs Dupont's application is on Friday. Today is Wednesday.",
+    options: [
+      { label: "File the application before the deadline.", intro: "Build the sentence you say to Mrs Dupont.", tiles: ["If we file the application before the deadline,", "you will receive the permit sooner."], trap: "If we will file the application before the deadline,", outcome: "The application is filed on Thursday. Mrs Dupont is happy." },
+      { label: "Explain what happens if you miss the deadline.", intro: "Build the sentence you say to Mrs Dupont.", tiles: ["If we miss the deadline,", "we will have to start again."], trap: "If we missed the deadline,", outcome: "Mrs Dupont understands why the deadline matters." }
+    ] }
+];
+
+var cur = 0, opt = null, placed = [], bankTiles = [], firstTry = 0, tried = false, solved = false;
+function el(id) { return document.getElementById(id); }
+
+function shuffle(a) { for (var i = a.length - 1; i > 0; i--) { var j = Math.floor(Math.random() * (i + 1)); var t = a[i]; a[i] = a[j]; a[j] = t; } return a; }
+
+function startScene() {
+  var s = scenes[cur];
+  el("progress").textContent = "Scene " + (cur + 1) + " of " + scenes.length;
+  el("story").textContent = s.story;
+  el("choiceBox").classList.remove("hidden");
+  el("buildBox").classList.add("hidden");
+  var c = el("choices"); c.innerHTML = "";
+  s.options.forEach(function (o) {
+    var b = document.createElement("button");
+    b.className = "choice"; b.textContent = o.label;
+    b.onclick = function () { pick(o); };
+    c.appendChild(b);
+  });
+}
+
+function pick(o) {
+  opt = o; placed = []; tried = false; solved = false;
+  bankTiles = shuffle(o.tiles.concat([o.trap]));
+  el("choiceBox").classList.add("hidden");
+  el("buildBox").classList.remove("hidden");
+  el("intro").textContent = o.intro;
+  el("fb").textContent = ""; el("fb").className = "fb";
+  el("outcome").classList.add("hidden");
+  el("nextBtn").classList.add("hidden");
+  el("checkBtn").classList.remove("hidden");
+  draw();
+}
+
+function draw() {
+  var z = el("zone"); z.innerHTML = "";
+  placed.forEach(function (t, i) {
+    var d = document.createElement("span");
+    d.className = "tile placed"; d.textContent = t;
+    d.onclick = function () { if (solved) return; placed.splice(i, 1); draw(); };
+    z.appendChild(d);
+  });
+  var b = el("bank"); b.innerHTML = "";
+  bankTiles.forEach(function (t) {
+    if (placed.indexOf(t) !== -1) return;
+    var d = document.createElement("button");
+    d.className = "tile"; d.textContent = t;
+    d.onclick = function () { if (solved) return; placed.push(t); draw(); };
+    b.appendChild(d);
+  });
+}
+
+el("undoBtn").onclick = function () { if (solved) return; placed.pop(); draw(); };
+
+el("checkBtn").onclick = function () {
+  if (solved) return;
+  var ok = placed.length === opt.tiles.length && placed.every(function (t, i) { return t === opt.tiles[i]; });
+  if (ok) {
+    solved = true;
+    if (!tried) firstTry++;
+    el("fb").textContent = "Great sentence!"; el("fb").className = "fb good";
+    el("outcome").textContent = "Result: " + opt.outcome;
+    el("outcome").classList.remove("hidden");
+    el("checkBtn").classList.add("hidden");
+    el("nextBtn").classList.remove("hidden");
+  } else {
+    tried = true;
+    el("fb").textContent = "Not yet. Remember: after if, use the present simple, not will. Tap a piece to remove it."; el("fb").className = "fb no";
+  }
+};
+
+el("nextBtn").onclick = function () {
+  cur++;
+  if (cur >= scenes.length) {
+    el("game").classList.add("hidden"); el("end").classList.remove("hidden");
+    el("score").textContent = "You built " + firstTry + " of " + scenes.length + " sentences correctly on the first try.";
+  } else { startScene(); }
+};
+
+startScene();
+</script>
+</body>
+</html>

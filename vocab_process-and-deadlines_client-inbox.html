@@ -1,0 +1,166 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Client Inbox: Process and Deadlines</title>
+<style>
+  * { box-sizing: border-box; }
+  body { margin: 0; font-family: 'Segoe UI', Arial, sans-serif; background: linear-gradient(135deg, #FFE8D6 0%, #D6F5EA 100%); min-height: 100vh; padding: 18px; display: flex; justify-content: center; }
+  .wrap { max-width: 620px; width: 100%; }
+  h1 { text-align: center; color: #1E3A5F; font-size: 22px; margin: 4px 0; }
+  .sub { text-align: center; color: #E07A5F; font-weight: 600; font-size: 14px; margin-bottom: 14px; }
+  .card { background: #fff; border-radius: 18px; padding: 20px; box-shadow: 0 6px 18px rgba(30,58,95,0.12); }
+  .hidden { display: none !important; }
+  .progress { text-align: center; color: #6B8F87; font-weight: 600; font-size: 14px; margin-bottom: 10px; }
+  .mail { background: #FFF8F2; border: 1px solid #F3D9C5; border-radius: 12px; padding: 14px; line-height: 2.1; color: #1E3A5F; font-size: 16px; }
+  .mail .from { font-size: 13px; color: #6B8F87; margin-bottom: 6px; line-height: 1.4; }
+  .gap { display: inline-block; min-width: 110px; padding: 2px 10px; border: 2px dashed #B7C4D1; border-radius: 10px; background: #fff; text-align: center; cursor: pointer; font-weight: 600; color: #1E3A5F; }
+  .gap.filled { border-style: solid; border-color: #6B8F87; background: #EAF2F0; }
+  .gap.ok { border-color: #4CAF6F; background: #C9EFD4; }
+  .gap.bad { border-color: #E06B6B; background: #FBDADA; }
+  .gap.active { box-shadow: 0 0 0 3px #FFD9B3; }
+  .bank { display: flex; flex-wrap: wrap; gap: 8px; margin: 16px 0; justify-content: center; }
+  .chip { padding: 10px 16px; border-radius: 20px; border: 2px solid #D6E8E4; background: #FAFFFE; color: #1E3A5F; font-size: 15px; cursor: pointer; }
+  .chip.used { opacity: 0.35; }
+  .chip.sel { border-color: #E07A5F; background: #FFE8D6; }
+  .row { display: flex; gap: 10px; justify-content: center; flex-wrap: wrap; }
+  .btn { padding: 11px 22px; border-radius: 30px; border: none; font-size: 14px; font-weight: 600; cursor: pointer; }
+  .check { background: #1E3A5F; color: #fff; }
+  .undo { background: #EAF2F0; color: #1E3A5F; }
+  .next { background: #E07A5F; color: #fff; }
+  .next:disabled { background: #E9C6BA; cursor: not-allowed; }
+  .fb { text-align: center; margin-top: 12px; min-height: 20px; font-weight: 600; font-size: 14px; }
+  .fb.good { color: #2F8F5B; }
+  .fb.no { color: #C1502E; }
+  .reply { margin-top: 12px; background: #EAF7F0; border-radius: 12px; padding: 12px; color: #1E3A5F; font-size: 15px; }
+  .end { text-align: center; }
+  .end .big { font-size: 40px; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>Client Inbox: Process and Deadlines</h1>
+  <div class="sub">Tap a word, then tap a gap. Tap a filled gap to remove the word.</div>
+
+  <div class="card" id="game">
+    <div class="progress" id="progress"></div>
+    <div class="mail" id="mail"></div>
+    <div class="bank" id="bank"></div>
+    <div class="row">
+      <button class="btn undo" id="undoBtn">Undo</button>
+      <button class="btn check" id="checkBtn">Check</button>
+      <button class="btn next" id="nextBtn" disabled>Next email</button>
+    </div>
+    <div class="fb" id="fb"></div>
+    <div class="reply hidden" id="reply"></div>
+  </div>
+
+  <div class="card end hidden" id="end">
+    <div class="big">📬</div>
+    <h2 style="color:#1E3A5F;">Inbox clear!</h2>
+    <p id="score" style="color:#6B8F87;"></p>
+  </div>
+</div>
+
+<script>
+// Each gap in text is written as {n}. answers[n] is the correct word.
+var emails = [
+  { from: "Mr Rossi, client", text: "Hello, I have an {0} on Friday at ten. Can you {1} it, please?", answers: ["appointment", "confirm"], bank: ["appointment", "confirm", "delay"], reply: "Of course, Mr Rossi. Your appointment is confirmed for Friday at ten." },
+  { from: "Ms Kim, client", text: "I sent my documents last week, but I did not {0} any answer. Is there a {1}?", answers: ["receive", "delay"], bank: ["receive", "delay", "handle"], reply: "Thank you, Ms Kim. There is a small delay, but we will write to you tomorrow." },
+  { from: "Mr Weber, client", text: "What is the next {0}? And when is the {1} for my application?", answers: ["step", "deadline"], bank: ["step", "deadline", "approval"], reply: "The next step is the interview. The deadline is the 30th of this month." },
+  { from: "Law firm, to client", text: "Good news: we will {0} your application today. The {1} usually takes two weeks.", answers: ["file", "approval"], bank: ["file", "approval", "confirm"], reply: "Perfect. You will receive an email when the approval arrives." },
+  { from: "Mrs Dupont, client", text: "I am worried about all the paperwork. Can you {0} it for me?", answers: ["handle"], bank: ["handle", "file", "receive"], reply: "Do not worry, Mrs Dupont. We can handle all the paperwork for you." }
+];
+
+var cur = 0, filled = [], sel = null, firstTry = 0, tried = false, solved = false;
+
+function el(id) { return document.getElementById(id); }
+
+function render() {
+  var e = emails[cur];
+  filled = e.answers.map(function () { return null; });
+  sel = null; tried = false; solved = false;
+  el("progress").textContent = "Email " + (cur + 1) + " of " + emails.length;
+  el("fb").textContent = ""; el("fb").className = "fb";
+  el("reply").classList.add("hidden");
+  el("nextBtn").disabled = true;
+  el("checkBtn").disabled = false;
+  draw();
+}
+
+function draw() {
+  var e = emails[cur];
+  var html = '<div class="from">From: ' + e.from + '</div>';
+  var parts = e.text.split(/(\{\d\})/);
+  parts.forEach(function (p) {
+    var m = p.match(/^\{(\d)\}$/);
+    if (m) {
+      var i = Number(m[1]);
+      var cls = "gap" + (filled[i] ? " filled" : "");
+      var w = filled[i] ? filled[i] : "&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;";
+      html += '<span class="' + cls + '" data-i="' + i + '">' + w + '</span>';
+    } else { html += p; }
+  });
+  el("mail").innerHTML = html;
+  el("mail").querySelectorAll(".gap").forEach(function (g) {
+    g.onclick = function () { gapClick(Number(g.getAttribute("data-i"))); };
+  });
+  var bank = el("bank"); bank.innerHTML = "";
+  e.bank.forEach(function (w) {
+    var b = document.createElement("button");
+    var used = filled.indexOf(w) !== -1;
+    b.className = "chip" + (used ? " used" : "") + (sel === w ? " sel" : "");
+    b.textContent = w;
+    b.onclick = function () { if (solved || used) return; sel = w; draw(); };
+    bank.appendChild(b);
+  });
+}
+
+function gapClick(i) {
+  if (solved) return;
+  if (filled[i]) { filled[i] = null; draw(); return; }
+  if (sel) { filled[i] = sel; sel = null; draw(); }
+}
+
+el("undoBtn").onclick = function () {
+  if (solved) return;
+  for (var i = filled.length - 1; i >= 0; i--) { if (filled[i]) { filled[i] = null; break; } }
+  sel = null; draw();
+};
+
+el("checkBtn").onclick = function () {
+  if (solved) return;
+  var e = emails[cur];
+  if (filled.indexOf(null) !== -1) { el("fb").textContent = "Fill all the gaps first."; el("fb").className = "fb no"; return; }
+  var gaps = el("mail").querySelectorAll(".gap");
+  var all = true;
+  e.answers.forEach(function (a, i) {
+    if (filled[i] === a) { gaps[i].classList.add("ok"); } else { gaps[i].classList.add("bad"); all = false; }
+  });
+  if (all) {
+    solved = true;
+    if (!tried) firstTry++;
+    el("fb").textContent = "Correct! Well done."; el("fb").className = "fb good";
+    el("reply").textContent = "Reply: " + e.reply;
+    el("reply").classList.remove("hidden");
+    el("nextBtn").disabled = false;
+    el("checkBtn").disabled = true;
+  } else {
+    tried = true;
+    el("fb").textContent = "Not quite. Tap a red gap to remove its word and try again."; el("fb").className = "fb no";
+  }
+};
+
+el("nextBtn").onclick = function () {
+  cur++;
+  if (cur >= emails.length) {
+    el("game").classList.add("hidden"); el("end").classList.remove("hidden");
+    el("score").textContent = "You got " + firstTry + " of " + emails.length + " emails right on the first try.";
+  } else { render(); }
+};
+
+render();
+</script>
+</body>
+</html>
