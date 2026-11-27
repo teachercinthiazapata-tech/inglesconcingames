@@ -1,0 +1,216 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Friends Phrasal Verbs: Easy Spin and Say</title>
+<style>
+  * { box-sizing: border-box; }
+  .hidden { display: none !important; }
+  body {
+    margin: 0; font-family: 'Segoe UI', Verdana, sans-serif;
+    background: linear-gradient(135deg, #FFF8E7, #FDEFC9);
+    color: #2C3E50; min-height: 100vh; padding: 24px 16px 32px 16px;
+  }
+  .wrap { max-width: 640px; margin: 0 auto; text-align: center; }
+  .subtitle { color: #E8A33D; font-weight: 700; letter-spacing: 1px; font-size: 0.85rem; text-transform: uppercase; margin-bottom: 4px; }
+  h1 { font-size: 1.55rem; margin: 0 0 4px 0; }
+  .series-tag { font-size: 0.8rem; font-style: italic; color: #6b6a63; margin-bottom: 12px; }
+  .instructions { font-size: 0.95rem; color: #5a5a52; line-height: 1.5; margin: 0 auto 18px auto; max-width: 540px; }
+  .menu-btn { display: block; width: 100%; max-width: 340px; margin: 10px auto; background: #2C3E50; color: #FFF8E7; border: none; padding: 14px; font-size: 1rem; font-weight: 700; border-radius: 14px; cursor: pointer; font-family: inherit; }
+  .menu-btn:hover { background: #E8A33D; }
+  .menu-btn small { display: block; font-weight: 400; font-size: 0.78rem; opacity: 0.85; margin-top: 2px; }
+  .left { font-size: 0.85rem; color: #6b6a63; margin-bottom: 12px; }
+  .wheel-area { position: relative; width: 300px; height: 300px; margin: 6px auto 22px auto; }
+  .pointer { position: absolute; top: -14px; left: 50%; transform: translateX(-50%); width: 0; height: 0; border-left: 14px solid transparent; border-right: 14px solid transparent; border-top: 24px solid #2C3E50; z-index: 5; }
+  .wheel { width: 300px; height: 300px; border-radius: 50%; position: relative; border: 6px solid #2C3E50; box-shadow: 0 6px 18px rgba(44,62,80,0.25); }
+  .seg-label { position: absolute; top: 50%; left: 50%; width: 130px; height: 20px; margin-top: -10px; transform-origin: left center; font-size: 0.62rem; font-weight: 700; color: #FFF8E7; letter-spacing: 0.3px; text-align: right; padding-right: 12px; pointer-events: none; line-height: 20px; }
+  .hub { position: absolute; top: 50%; left: 50%; width: 46px; height: 46px; margin: -23px 0 0 -23px; border-radius: 50%; background: #FFF8E7; border: 4px solid #2C3E50; z-index: 4; }
+  .btn { background: #2C3E50; color: #FFF8E7; border: none; padding: 13px 34px; font-size: 1rem; font-weight: 700; border-radius: 30px; cursor: pointer; font-family: inherit; }
+  .btn:hover:not(:disabled) { background: #E8A33D; }
+  .btn:disabled { opacity: 0.5; cursor: not-allowed; }
+  .btn.secondary { background: none; color: #2C3E50; border: 2px solid #2C3E50; padding: 9px 20px; font-size: 0.85rem; }
+  .btn.secondary:hover:not(:disabled) { background: #2C3E50; color: #FFF8E7; }
+  .actions { display: flex; justify-content: center; gap: 10px; flex-wrap: wrap; margin-bottom: 4px; }
+  .result { margin-top: 22px; background: #FFFFFF; border: 2px solid #E8A33D; border-radius: 16px; padding: 20px; text-align: left; box-shadow: 0 4px 14px rgba(44,62,80,0.12); }
+  .placeholder { color: #a9a89f; font-style: italic; text-align: center; margin: 0; }
+  .verb { font-size: 1.5rem; font-weight: 700; text-align: center; }
+  .emoji { font-size: 2.2rem; text-align: center; line-height: 1.3; }
+  .caption { font-size: 0.85rem; font-style: italic; color: #6b6a63; text-align: center; margin-bottom: 10px; }
+  .tag { display: inline-block; background: #E8A33D; color: #FFF8E7; font-size: 0.68rem; font-weight: 700; letter-spacing: 1px; text-transform: uppercase; padding: 3px 10px; border-radius: 10px; margin: 10px 0 4px 0; }
+  .text { font-size: 1rem; line-height: 1.45; }
+  .turn { background: #FFF8E7; border: 2px dashed #E8A33D; border-radius: 12px; padding: 12px 14px; margin-top: 12px; }
+  .turn .q { font-weight: 700; font-size: 1.02rem; line-height: 1.4; }
+  .turn .starter { margin-top: 6px; color: #E8734A; font-weight: 700; }
+  .credit { margin-top: 18px; font-size: 0.7rem; color: #b3b2a8; }
+  @media (max-width: 400px) {
+    .wheel-area, .wheel { width: 250px; height: 250px; }
+    .seg-label { width: 108px; font-size: 0.55rem; }
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="subtitle">Warm-up Game</div>
+  <h1>Friends Phrasal Verbs: Easy Spin and Say</h1>
+  <div class="series-tag">Based on the TV series "Friends"</div>
+
+  <div id="menu">
+    <p class="instructions">Spin the wheel. You get a phrasal verb with its meaning, a picture and an example. Then answer one simple question out loud. Each phrasal verb leaves the wheel after you use it, so nothing repeats.</p>
+    <button class="menu-btn" data-set="ep1">Episode 1<small>8 phrasal verbs</small></button>
+    <button class="menu-btn" data-set="ep2">Episode 2<small>8 phrasal verbs</small></button>
+  </div>
+
+  <div id="game" class="hidden">
+    <p class="left" id="left"></p>
+    <div class="wheel-area">
+      <div class="pointer"></div>
+      <div class="wheel" id="wheel"></div>
+      <div class="hub"></div>
+    </div>
+    <div class="actions">
+      <button class="btn" id="spin-btn">Spin the wheel</button>
+      <button class="btn secondary hidden" id="reset-btn">Play again</button>
+      <button class="btn secondary" id="menu-btn">Back to menu</button>
+    </div>
+    <div class="result" id="result"><p class="placeholder">Your phrasal verb will appear here.</p></div>
+  </div>
+  <p class="credit">By @inglesconcin.ok</p>
+</div>
+
+<script>
+  const all = {
+    ep1: [
+      { label: "WALK OUT ON", verb: "to walk out on someone", emoji: "🚪🏃‍♀️", caption: "Rachel leaves in the middle of her own wedding.",
+        meaning: "To leave someone suddenly, even when they need or trust you.", example: "Rachel walked out on Barry at the wedding.",
+        q: "Rachel walked out on her wedding. Do you think she did the right thing?", starter: "I think she..." },
+      { label: "GET THROUGH", verb: "to get through something", emoji: "📅😓➡️😌", caption: "A very hard week finally ends.",
+        meaning: "To survive a difficult time until it is over.", example: "I got through a hard week with the help of my friends.",
+        q: "What helps you get through a hard day?", starter: "To get through a hard day, I..." },
+      { label: "CATCH ON", verb: "to catch on", emoji: "🤔➡️💡", caption: "Suddenly, she understands what is happening.",
+        meaning: "To finally understand something.", example: "It took me a while to catch on, but now I get the joke.",
+        q: "Do you catch on quickly when you learn something new?", starter: "Yes, I do. / No, I don't. I..." },
+      { label: "DRIFT APART", verb: "to drift apart", emoji: "⛵🌊⛵", caption: "Two old friends slowly lose contact.",
+        meaning: "To slowly stop being close to someone, without a big fight.", example: "We were best friends, but we drifted apart.",
+        q: "Do you have a friend you drifted apart from?", starter: "I drifted apart from..." },
+      { label: "HIT ON", verb: "to hit on someone", emoji: "😏🌹", caption: "A stranger flirts with her at a café.",
+        meaning: "To flirt with someone in a direct way.", example: "A stranger hit on me at the café.",
+        q: "Is it OK to hit on someone at a café? Why or why not?", starter: "I think it is... because..." },
+      { label: "ASK OUT", verb: "to ask someone out", emoji: "💌🍷", caption: "He invites her to dinner on Friday.",
+        meaning: "To invite someone on a date.", example: "He finally asked her out for dinner.",
+        q: "Is it easy or hard to ask someone out? Why?", starter: "I think it is... because..." },
+      { label: "GET IT TOGETHER", verb: "to get it together", emoji: "😵‍💫➡️💪", caption: "He stops panicking and organizes himself.",
+        meaning: "To calm down and organize yourself.", example: "I need to get it together before the meeting.",
+        q: "What do you do to get it together when you feel stressed?", starter: "I take a deep breath and..." },
+      { label: "HANG OUT", verb: "to hang out", emoji: "👯‍♀️☕", caption: "Friends relax together with no special plan.",
+        meaning: "To spend relaxed time with friends.", example: "Let's hang out at my place this weekend.",
+        q: "Where do you like to hang out with your friends?", starter: "I like to hang out..." }
+    ],
+    ep2: [
+      { label: "STEER CLEAR OF", verb: "to steer clear of something", emoji: "🚧🚶‍♀️", caption: "She avoids a difficult topic at dinner.",
+        meaning: "To stay away from something to avoid problems.", example: "Let's steer clear of politics at dinner.",
+        q: "What topic do you steer clear of at family dinners?", starter: "I steer clear of..." },
+      { label: "BRING UP", verb: "to bring something up", emoji: "💬☝️", caption: "He starts talking about a new topic.",
+        meaning: "To start talking about a topic.", example: "Please don't bring up my job tonight.",
+        q: "Is there a topic you never bring up with your friends?", starter: "I never bring up..." },
+      { label: "TAKE THE HEAT OFF", verb: "to take the heat off someone", emoji: "🔥➡️😌", caption: "Everyone stops looking at her.",
+        meaning: "To take attention or pressure away from someone.", example: "Mark's news took the heat off Emma.",
+        q: "A friend is nervous. How can you take the heat off them?", starter: "I can..." },
+      { label: "BE THROUGH WITH", verb: "to be through with something", emoji: "🍽️✅", caption: "Everybody has finished the main course.",
+        meaning: "To have finished doing or using something.", example: "Are you through with the main course?",
+        q: "What are you through with right now? A book, a series, a task...", starter: "I am through with..." },
+      { label: "CALM DOWN", verb: "to calm down", emoji: "😤➡️😌", caption: "She takes a deep breath and relaxes.",
+        meaning: "To become relaxed after being nervous or angry.", example: "Calm down, everything is fine.",
+        q: "How do you calm down when you are nervous?", starter: "I calm down when I..." },
+      { label: "CLEAN UP", verb: "to clean up", emoji: "🧹✨", caption: "She makes the whole apartment tidy.",
+        meaning: "To make a place clean and tidy.", example: "Can you clean up the kitchen?",
+        q: "Who cleans up the kitchen at your house?", starter: "... cleans up the kitchen." },
+      { label: "WORK OUT", verb: "to work out", emoji: "🧩➡️👍", caption: "The problem finally has a good solution.",
+        meaning: "To end well, or to find a solution.", example: "I hope everything works out.",
+        q: "What do you hope will work out this year?", starter: "I hope... will work out." },
+      { label: "BE UP TO", verb: "to be up to something", emoji: "🤫👀", caption: "What has he been doing lately?",
+        meaning: "To be doing something.", example: "What have you been up to?",
+        q: "What have you been up to this week?", starter: "This week I have..." }
+    ]
+  };
+
+  const colors = ["#E8A33D", "#E8734A", "#6FBF8B", "#4A6FA5"];
+  const $ = id => document.getElementById(id);
+  const wheel = $('wheel');
+  let currentSet = 'ep1', remaining = [], spinning = false;
+
+  function buildWheel() {
+    const n = remaining.length, seg = 360 / n, parts = [];
+    for (let i = 0; i < n; i++) parts.push(colors[i % colors.length] + " " + (i * seg) + "deg " + ((i + 1) * seg) + "deg");
+    wheel.style.transition = 'none';
+    wheel.style.transform = 'rotate(0deg)';
+    wheel.style.background = "conic-gradient(" + parts.join(", ") + ")";
+    wheel.innerHTML = '';
+    remaining.forEach((q, i) => {
+      const l = document.createElement('div');
+      l.className = 'seg-label';
+      l.style.transform = 'rotate(' + (i * seg + seg / 2 - 90) + 'deg)';
+      l.textContent = q.label;
+      wheel.appendChild(l);
+    });
+    void wheel.offsetWidth;
+    wheel.style.transition = 'transform 4s cubic-bezier(0.17, 0.67, 0.21, 1)';
+    $('left').textContent = n + (n === 1 ? ' phrasal verb left' : ' phrasal verbs left');
+  }
+
+  function startSet(which) {
+    currentSet = which;
+    remaining = all[which].slice();
+    $('menu').classList.add('hidden');
+    $('game').classList.remove('hidden');
+    $('reset-btn').classList.add('hidden');
+    $('spin-btn').classList.remove('hidden');
+    $('spin-btn').disabled = false;
+    $('result').innerHTML = '<p class="placeholder">Your phrasal verb will appear here.</p>';
+    buildWheel();
+  }
+
+  function showResult(q) {
+    $('result').innerHTML =
+      '<div class="verb">' + q.verb + '</div>' +
+      '<div class="emoji">' + q.emoji + '</div>' +
+      '<div class="caption">' + q.caption + '</div>' +
+      '<span class="tag">Meaning</span><div class="text">' + q.meaning + '</div>' +
+      '<span class="tag">Example</span><div class="text">' + q.example + '</div>' +
+      '<div class="turn"><div class="q">Your turn: ' + q.q + '</div><div class="starter">Start with: ' + q.starter + '</div></div>';
+  }
+
+  $('spin-btn').addEventListener('click', () => {
+    if (spinning || remaining.length === 0) return;
+    spinning = true; $('spin-btn').disabled = true;
+    $('result').innerHTML = '<p class="placeholder">Spinning...</p>';
+    const n = remaining.length, seg = 360 / n;
+    const idx = Math.floor(Math.random() * n);
+    const spins = 5 + Math.floor(Math.random() * 3);
+    wheel.style.transform = 'rotate(' + (spins * 360 + (360 - (idx * seg + seg / 2))) + 'deg)';
+    setTimeout(() => {
+      const q = remaining[idx];
+      showResult(q);
+      remaining.splice(idx, 1);
+      spinning = false;
+      if (remaining.length === 0) {
+        $('spin-btn').classList.add('hidden');
+        $('reset-btn').classList.remove('hidden');
+        $('left').textContent = 'All done! Great work!';
+      } else {
+        $('spin-btn').disabled = false;
+        buildWheel();
+      }
+    }, 4100);
+  });
+
+  $('reset-btn').addEventListener('click', () => startSet(currentSet));
+  $('menu-btn').addEventListener('click', () => {
+    if (spinning) return;
+    $('game').classList.add('hidden');
+    $('menu').classList.remove('hidden');
+  });
+  document.querySelectorAll('.menu-btn[data-set]').forEach(b => b.addEventListener('click', () => startSet(b.dataset.set)));
+</script>
+</body>
+</html>
