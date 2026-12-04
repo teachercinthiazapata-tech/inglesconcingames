@@ -1,0 +1,153 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Spin the If: First Conditional and Process Words</title>
+<style>
+  * { box-sizing: border-box; }
+  body { margin: 0; font-family: 'Segoe UI', Arial, sans-serif; background: linear-gradient(135deg, #FFE8D6 0%, #D6F5EA 100%); min-height: 100vh; padding: 18px; display: flex; justify-content: center; }
+  .wrap { max-width: 560px; width: 100%; }
+  h1 { text-align: center; color: #1E3A5F; font-size: 22px; margin: 4px 0; }
+  .sub { text-align: center; color: #E07A5F; font-weight: 600; font-size: 14px; margin-bottom: 12px; }
+  .card { background: #fff; border-radius: 18px; padding: 18px; box-shadow: 0 6px 18px rgba(30,58,95,0.12); margin-bottom: 14px; }
+  .hidden { display: none !important; }
+  .wheelBox { position: relative; width: 300px; max-width: 100%; margin: 0 auto; }
+  .pointer { position: absolute; top: -6px; left: 50%; transform: translateX(-50%); width: 0; height: 0; border-left: 12px solid transparent; border-right: 12px solid transparent; border-top: 22px solid #1E3A5F; z-index: 2; }
+  svg { width: 100%; height: auto; display: block; }
+  #wheel { transition: transform 3.2s cubic-bezier(0.17, 0.67, 0.2, 1); transform-origin: 100px 100px; }
+  .row { display: flex; gap: 10px; justify-content: center; flex-wrap: wrap; margin-top: 12px; }
+  .btn { padding: 11px 24px; border-radius: 30px; border: none; font-size: 15px; font-weight: 600; cursor: pointer; }
+  .spin { background: #E07A5F; color: #fff; }
+  .spin:disabled { background: #E9C6BA; cursor: not-allowed; }
+  .show { background: #EAF2F0; color: #1E3A5F; }
+  .done { background: #1E3A5F; color: #fff; }
+  .prompt { font-size: 20px; color: #1E3A5F; font-weight: 700; text-align: center; line-height: 1.4; }
+  .tag { text-align: center; color: #6B8F87; font-size: 13px; font-weight: 600; margin-bottom: 8px; }
+  .chip { display: inline-block; background: #FFE8D6; color: #C1502E; border-radius: 16px; padding: 4px 12px; font-size: 13px; font-weight: 600; margin-top: 8px; }
+  .answers { background: #EAF7F0; border-radius: 12px; padding: 12px; margin-top: 12px; color: #1E3A5F; font-size: 15px; line-height: 1.6; }
+  .score { text-align: center; color: #1E3A5F; font-weight: 600; font-size: 14px; }
+  .end { text-align: center; }
+  .end .big { font-size: 40px; }
+  .foot { text-align: center; color: #6B8F87; font-size: 12px; margin-top: 8px; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>Spin the If: First Conditional and Process Words</h1>
+  <div class="sub">Spin, read the start of the sentence, and finish it out loud.</div>
+
+  <div class="card" id="game">
+    <div class="wheelBox">
+      <div class="pointer"></div>
+      <svg viewBox="0 0 200 200"><g id="wheel"></g></svg>
+    </div>
+    <div class="row"><button class="btn spin" id="spinBtn">Spin</button></div>
+    <div class="score" id="score" style="margin-top:10px;"></div>
+  </div>
+
+  <div class="card hidden" id="cardBox">
+    <div class="tag" id="tag"></div>
+    <div class="prompt" id="prompt"></div>
+    <div style="text-align:center;"><span class="chip" id="chip"></span></div>
+    <div class="answers hidden" id="answers"></div>
+    <div class="row">
+      <button class="btn show" id="showBtn">Show model answers</button>
+      <button class="btn done" id="doneBtn">I said it!</button>
+    </div>
+  </div>
+
+  <div class="card end hidden" id="end">
+    <div class="big">🎡</div>
+    <h2 style="color:#1E3A5F;">All spins done!</h2>
+    <p id="endText" style="color:#6B8F87;"></p>
+    <button class="btn spin" onclick="location.reload()">Play again</button>
+  </div>
+  <div class="foot">By @inglesconcin.ok</div>
+</div>
+
+<script>
+var prompts = [
+  { start: "If you miss the deadline, ...", word: "deadline", answers: ["there will be a delay.", "we will have to start again."] },
+  { start: "If the documents are incomplete, ...", word: "to handle", answers: ["we will call you.", "there will be a delay."] },
+  { start: "If you confirm your appointment, ...", word: "appointment", answers: ["we will send you a reminder.", "I will see you on Friday."] },
+  { start: "If we file the application today, ...", word: "to file", answers: ["you will receive an answer sooner.", "we will write to you next week."] },
+  { start: "If you have any questions, please ...", word: "step", answers: ["call the office.", "write to me."] },
+  { start: "If there is a delay, ...", word: "delay", answers: ["we will write to you.", "I will explain the problem."] },
+  { start: "If you receive the approval, please ...", word: "approval", answers: ["send us a copy.", "call us."] },
+  { start: "If it rains this weekend, ... (your real life!)", word: "your life", answers: ["I will stay at home.", "I will watch a series."] }
+];
+var colors = ["#FFD9B3", "#C9E4FF", "#C9EFD4", "#FBD0DA", "#E4D6FF", "#FFF0A3", "#D6F5EA", "#FFE8D6"];
+var used = [], rotation = 0, spun = 0, said = 0, current = -1, spinning = false;
+function el(id) { return document.getElementById(id); }
+
+function build() {
+  var g = el("wheel"); g.innerHTML = "";
+  var n = prompts.length, step = 360 / n, ns = "http://www.w3.org/2000/svg";
+  for (var i = 0; i < n; i++) {
+    var a0 = (i * step - 90) * Math.PI / 180, a1 = ((i + 1) * step - 90) * Math.PI / 180;
+    var x0 = 100 + 96 * Math.cos(a0), y0 = 100 + 96 * Math.sin(a0);
+    var x1 = 100 + 96 * Math.cos(a1), y1 = 100 + 96 * Math.sin(a1);
+    var p = document.createElementNS(ns, "path");
+    p.setAttribute("d", "M100,100 L" + x0 + "," + y0 + " A96,96 0 0,1 " + x1 + "," + y1 + " Z");
+    p.setAttribute("fill", used.indexOf(i) !== -1 ? "#D9DEE3" : colors[i % colors.length]);
+    p.setAttribute("stroke", "#fff"); p.setAttribute("stroke-width", "2");
+    g.appendChild(p);
+    var am = ((i + 0.5) * step - 90) * Math.PI / 180;
+    var t = document.createElementNS(ns, "text");
+    t.setAttribute("x", 100 + 66 * Math.cos(am)); t.setAttribute("y", 100 + 66 * Math.sin(am) + 5);
+    t.setAttribute("text-anchor", "middle"); t.setAttribute("font-size", "16"); t.setAttribute("font-weight", "700"); t.setAttribute("fill", "#1E3A5F");
+    t.textContent = String(i + 1);
+    g.appendChild(t);
+  }
+  g.style.transform = "rotate(" + rotation + "deg)";
+}
+
+el("spinBtn").onclick = function () {
+  if (spinning) return;
+  var left = [];
+  for (var i = 0; i < prompts.length; i++) { if (used.indexOf(i) === -1) left.push(i); }
+  if (!left.length) return;
+  var pick = left[Math.floor(Math.random() * left.length)];
+  var step = 360 / prompts.length;
+  var target = -((pick + 0.5) * step);
+  var delta = (((target - rotation) % 360) + 360) % 360;
+  rotation = rotation + 360 * 5 + delta;
+  spinning = true; el("spinBtn").disabled = true;
+  el("cardBox").classList.add("hidden");
+  el("wheel").style.transform = "rotate(" + rotation + "deg)";
+  setTimeout(function () {
+    spinning = false; current = pick; spun++;
+    el("tag").textContent = "Spin " + spun + " of " + prompts.length;
+    el("prompt").textContent = prompts[pick].start;
+    el("chip").textContent = "Word to use: " + prompts[pick].word;
+    el("answers").innerHTML = "Model answers:<br>" + prompts[pick].answers.map(function (a) { return "• " + a; }).join("<br>");
+    el("answers").classList.add("hidden");
+    el("showBtn").textContent = "Show model answers";
+    el("cardBox").classList.remove("hidden");
+  }, 3300);
+};
+
+el("showBtn").onclick = function () {
+  var a = el("answers");
+  a.classList.toggle("hidden");
+  el("showBtn").textContent = a.classList.contains("hidden") ? "Show model answers" : "Hide model answers";
+};
+
+el("doneBtn").onclick = function () {
+  if (current < 0) return;
+  used.push(current); said++; current = -1;
+  el("cardBox").classList.add("hidden");
+  el("score").textContent = "Sentences said: " + said + " of " + prompts.length;
+  build();
+  if (used.length >= prompts.length) {
+    el("game").classList.add("hidden");
+    el("end").classList.remove("hidden");
+    el("endText").textContent = "You finished " + said + " sentences with if. Great speaking!";
+  } else { el("spinBtn").disabled = false; }
+};
+
+build();
+</script>
+</body>
+</html>
