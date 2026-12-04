@@ -1,0 +1,320 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>What Does the Receipt Say?</title>
+<style>
+  :root{
+    --navy:#1F3A5F; --coral:#E07A5F; --mint:#5FB58F; --peach:#FDEEE6;
+    --cream:#FFF8F0; --grey:#C9D2DC; --paper:#FDFCF9;
+  }
+  *{box-sizing:border-box;}
+  .hidden{display:none !important;}
+  body{
+    margin:0; padding:18px 16px 44px;
+    font-family:"Trebuchet MS","Segoe UI",system-ui,sans-serif;
+    background:var(--cream); color:var(--navy);
+  }
+  .wrap{max-width:900px;margin:0 auto;}
+  h1{font-size:1.8rem;margin:0 0 4px;text-align:center;}
+  .sub{text-align:center;color:#6b7b8c;margin:0 0 18px;}
+  .tabs{display:flex;gap:10px;justify-content:center;margin-bottom:18px;flex-wrap:wrap;}
+  .tab{
+    border:3px solid var(--navy);background:#fff;color:var(--navy);border-radius:999px;
+    padding:10px 18px;font-size:.98rem;font-weight:bold;cursor:pointer;font-family:inherit;
+  }
+  .tab.on{background:var(--navy);color:#fff;}
+  .card{background:#fff;border:3px solid var(--grey);border-radius:18px;padding:20px;margin-bottom:16px;}
+  .how{background:var(--peach);border-radius:12px;padding:12px 14px;font-size:.95rem;margin-bottom:16px;line-height:1.5;}
+  .cols{display:flex;gap:16px;flex-wrap:wrap;}
+  .col{flex:1 1 260px;display:flex;flex-direction:column;gap:10px;}
+  .col h3{margin:0 0 2px;font-size:.85rem;letter-spacing:1px;color:#6b7b8c;text-align:center;}
+  .item{
+    border:3px solid var(--grey);background:#fff;color:var(--navy);border-radius:14px;
+    padding:13px 14px;font-size:1rem;cursor:pointer;font-family:inherit;text-align:left;line-height:1.35;
+  }
+  .item.word{font-weight:bold;}
+  .item:hover:not(:disabled){border-color:var(--coral);}
+  .item.sel{border-color:var(--coral);background:var(--peach);}
+  .item.done{background:#E8F5EF;border-color:var(--mint);color:#2f6b52;cursor:default;}
+  .item.flash{background:#FBE9E4;border-color:var(--coral);}
+  .receipt{
+    background:var(--paper);border:2px dashed var(--grey);border-radius:10px;
+    font-family:"DejaVu Sans Mono",Consolas,monospace;font-size:1rem;line-height:1.55;
+    padding:18px 20px;max-width:420px;margin:0 auto 18px;white-space:pre;overflow-x:auto;
+  }
+  .counter{text-align:center;color:#6b7b8c;font-size:.92rem;margin-bottom:10px;}
+  .q{font-size:1.1rem;text-align:center;margin-bottom:16px;font-weight:bold;}
+  .opts{display:flex;flex-direction:column;gap:12px;max-width:520px;margin:0 auto;}
+  .opt{
+    border:3px solid var(--grey);background:#fff;color:var(--navy);border-radius:14px;
+    padding:13px 16px;font-size:1.05rem;cursor:pointer;font-family:inherit;text-align:left;
+  }
+  .opt:hover:not(:disabled){border-color:var(--coral);}
+  .opt.right{background:#E8F5EF;border-color:var(--mint);}
+  .opt.wrong{background:#FBE9E4;border-color:var(--coral);}
+  .msg{margin-top:16px;padding:14px;border-radius:14px;background:var(--peach);font-size:1.02rem;line-height:1.5;min-height:26px;}
+  .msg.good{background:#E8F5EF;border:3px solid var(--mint);}
+  .msg.bad{background:#FBE9E4;border:3px solid var(--coral);}
+  .score{text-align:center;color:#6b7b8c;margin-top:12px;font-size:.95rem;}
+  .row{display:flex;gap:12px;justify-content:center;margin-top:14px;}
+  .btn{border:none;background:var(--mint);color:#fff;border-radius:14px;padding:12px 20px;
+    font-size:1rem;font-weight:bold;cursor:pointer;font-family:inherit;}
+  footer{text-align:center;color:#8a99a8;font-size:.85rem;margin-top:22px;}
+  @media (max-width:600px){ h1{font-size:1.4rem;} .receipt{font-size:.9rem;} }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>What Does the Receipt Say?</h1>
+  <p class="sub">The words on a receipt, and the numbers you need to find.</p>
+
+  <div class="tabs">
+    <button class="tab on" id="t1" onclick="setRound(1)">Round 1: Match the words</button>
+    <button class="tab" id="t2" onclick="setRound(2)">Round 2: Find it</button>
+  </div>
+
+  <!-- ROUND 1 -->
+  <div id="r1">
+    <div class="card">
+      <div class="how">Click a word on the left, then its meaning on the right. If you change your mind, click the word again.</div>
+      <div class="cols">
+        <div class="col"><h3>THE WORD</h3><div id="colW"></div></div>
+        <div class="col"><h3>WHAT IT MEANS</h3><div id="colM"></div></div>
+      </div>
+      <div class="msg" id="m1">Click a word to start.</div>
+      <div class="score" id="s1"></div>
+      <div class="row"><button class="btn" onclick="setRound(1)">Start again</button></div>
+    </div>
+  </div>
+
+  <!-- ROUND 2 -->
+  <div id="r2" class="hidden">
+    <div class="card">
+      <div class="how">Look at this receipt and answer the questions. Read the numbers out loud before you choose.</div>
+      <div class="receipt" id="rc2"></div>
+      <div class="counter" id="c2"></div>
+      <p class="q" id="q2"></p>
+      <div class="opts" id="o2"></div>
+      <div class="msg" id="m2">Read the question, then look at the receipt.</div>
+      <div class="score" id="s2"></div>
+    </div>
+  </div>
+
+  <footer>Inglés con Cin</footer>
+</div>
+
+<script>
+var PAIRS = [
+  { w:"subtotal", m:"the price of the things, before the tax",
+    why:"Sub means under or before. It is the number before the state adds the tax." },
+  { w:"sales tax", m:"the money the state adds at the end",
+    why:"In most of the United States the price on the tag does not include it, so the total is always higher." },
+  { w:"total", m:"the money you really pay",
+    why:"Total is subtotal plus tax. This is the number the cashier asks you for." },
+  { w:"change", m:"the money you get back",
+    why:"Change has no plural in this meaning. Here is your change, never your changes." },
+  { w:"cashier", m:"the person who takes your money",
+    why:"The cashier works at the register. On a receipt you often see the cashier's first name." },
+  { w:"items sold", m:"how many things you bought",
+    why:"An item is one thing. Two items means two things, even if they cost the same." }
+];
+
+var RECEIPT =
+  "      CITY COFFEE\n" +
+  "   820 BROADWAY, NY\n" +
+  "\n" +
+  "  05/12/2027     09:14\n" +
+  "  CASHIER: LUIS\n" +
+  "  ---------------------\n" +
+  "  1 LARGE COFFEE   4.75\n" +
+  "  1 BLUEBERRY\n" +
+  "    MUFFIN         3.50\n" +
+  "  ---------------------\n" +
+  "  SUBTOTAL         8.25\n" +
+  "  SALES TAX        0.73\n" +
+  "  TOTAL            8.98\n" +
+  "\n" +
+  "  CASH            10.00\n" +
+  "  CHANGE           1.02\n" +
+  "  ---------------------\n" +
+  "  ITEMS SOLD: 2\n" +
+  "      THANK YOU!";
+
+var R2 = [
+  { q:"How many things did this person buy?",
+    opts:["Two","One","Three"], a:0,
+    why:"Items sold: 2. You can also count the lines: a coffee and a muffin." },
+  { q:"What is the subtotal?",
+    opts:["$8.25","$8.98","$0.73"], a:0,
+    why:"The subtotal is 4.75 plus 3.50. It is the price before the tax." },
+  { q:"How much is the sales tax?",
+    opts:["$0.73","$1.02","$8.25"], a:0,
+    why:"Seventy three cents. Small here, because the coffee was cheap, but it is always there." },
+  { q:"What is the total?",
+    opts:["$8.98","$8.25","$10.00"], a:0,
+    why:"8.25 plus 0.73 is 8.98. This is the number you pay." },
+  { q:"How did this person pay?",
+    opts:["With cash","With a card","With a phone"], a:0,
+    why:"The receipt says CASH 10.00. If it was a card, the line would say CARD or VISA." },
+  { q:"How much change did this person get?",
+    opts:["$1.02","$10.00","$8.98"], a:0,
+    why:"Ten dollars minus 8.98 is 1.02. That is the money that came back." }
+];
+
+var sel = null, done = 0, i2 = 0, ok2 = 0;
+
+function el(id){ return document.getElementById(id); }
+
+function shuffle(a){
+  for (var k = a.length - 1; k > 0; k--){
+    var j = Math.floor(Math.random() * (k + 1));
+    var t = a[k]; a[k] = a[j]; a[j] = t;
+  }
+  return a;
+}
+
+/* ---------- ROUND 1 ---------- */
+function paint1(){
+  sel = null; done = 0;
+  var cw = el("colW"), cm = el("colM");
+  cw.innerHTML = ""; cm.innerHTML = "";
+  shuffle(PAIRS.map(function(p, i){ return i; })).forEach(function(i){
+    var b = document.createElement("button");
+    b.className = "item word";
+    b.textContent = PAIRS[i].w;
+    b.setAttribute("data-i", i);
+    b.onclick = function(){ pickWord(b, i); };
+    cw.appendChild(b);
+  });
+  shuffle(PAIRS.map(function(p, i){ return i; })).forEach(function(i){
+    var b = document.createElement("button");
+    b.className = "item";
+    b.textContent = PAIRS[i].m;
+    b.setAttribute("data-i", i);
+    b.onclick = function(){ pickMeaning(b, i); };
+    cm.appendChild(b);
+  });
+  el("m1").className = "msg";
+  el("m1").textContent = "Click a word to start.";
+  el("s1").textContent = "Pairs: 0 of " + PAIRS.length;
+}
+
+function pickWord(btn, i){
+  if (btn.className.indexOf("done") !== -1) return;
+  if (sel && sel.btn === btn){
+    btn.className = "item word";
+    sel = null;
+    el("m1").className = "msg";
+    el("m1").textContent = "Click a word to start.";
+    return;
+  }
+  var all = el("colW").querySelectorAll("button");
+  for (var k = 0; k < all.length; k++){
+    if (all[k].className.indexOf("done") === -1) all[k].className = "item word";
+  }
+  btn.className = "item word sel";
+  sel = { btn: btn, i: i };
+  el("m1").className = "msg";
+  el("m1").textContent = "Now click what it means.";
+}
+
+function pickMeaning(btn, i){
+  if (btn.className.indexOf("done") !== -1) return;
+  if (!sel){
+    el("m1").className = "msg";
+    el("m1").textContent = "Click a word on the left first.";
+    return;
+  }
+  if (sel.i === i){
+    sel.btn.className = "item word done";
+    sel.btn.disabled = true;
+    btn.className = "item done";
+    btn.disabled = true;
+    done++;
+    el("m1").className = "msg good";
+    el("m1").innerHTML = "Yes. <strong>" + PAIRS[i].w + "</strong>: " + PAIRS[i].why;
+    el("s1").textContent = "Pairs: " + done + " of " + PAIRS.length;
+    sel = null;
+    if (done === PAIRS.length){
+      setTimeout(function(){
+        el("m1").className = "msg good";
+        el("m1").innerHTML = "All six. Now go to Round 2 and read a real receipt.";
+      }, 2500);
+    }
+    return;
+  }
+  var wrong = btn;
+  var selBtn = sel.btn;
+  wrong.className = "item flash";
+  selBtn.className = "item word flash";
+  el("m1").className = "msg bad";
+  el("m1").textContent = "Not that one. Try again.";
+  setTimeout(function(){
+    if (wrong.className.indexOf("done") === -1) wrong.className = "item";
+    if (selBtn.className.indexOf("done") === -1) selBtn.className = "item word";
+  }, 800);
+  sel = null;
+}
+
+/* ---------- ROUND 2 ---------- */
+function paint2(){
+  el("rc2").textContent = RECEIPT;
+  var t = R2[i2];
+  el("c2").textContent = "Question " + (i2 + 1) + " of " + R2.length;
+  el("q2").textContent = t.q;
+  el("s2").textContent = "Correct: " + ok2 + " of " + R2.length;
+  var box = el("o2");
+  box.innerHTML = "";
+  shuffle(t.opts.map(function(txt, idx){ return { txt: txt, idx: idx }; })).forEach(function(o){
+    var b = document.createElement("button");
+    b.className = "opt";
+    b.textContent = o.txt;
+    b.onclick = function(){ answer2(b, o.idx); };
+    box.appendChild(b);
+  });
+  el("m2").className = "msg";
+  el("m2").textContent = "Look at the receipt, then choose.";
+}
+
+function answer2(btn, idx){
+  var t = R2[i2];
+  var buttons = el("o2").querySelectorAll("button");
+  for (var k = 0; k < buttons.length; k++){ buttons[k].disabled = true; }
+  var right = (idx === t.a);
+  if (right){
+    ok2++;
+    btn.className = "opt right";
+  } else {
+    btn.className = "opt wrong";
+    for (var j = 0; j < buttons.length; j++){
+      if (buttons[j].textContent === t.opts[t.a]) buttons[j].className = "opt right";
+    }
+  }
+  el("m2").className = "msg " + (right ? "good" : "bad");
+  el("m2").innerHTML = (right ? "Yes. " : "Not that one. ") + "<strong>" + t.opts[t.a] + "</strong><br>" + t.why;
+  el("s2").textContent = "Correct: " + ok2 + " of " + R2.length;
+  setTimeout(function(){
+    if (i2 < R2.length - 1){ i2++; paint2(); }
+    else {
+      el("m2").className = "msg good";
+      el("m2").innerHTML = "End of Round 2. You got " + ok2 + " of " + R2.length + ". You can read a receipt in English now.";
+    }
+  }, 3600);
+}
+
+function setRound(n){
+  el("t1").className = "tab" + (n === 1 ? " on" : "");
+  el("t2").className = "tab" + (n === 2 ? " on" : "");
+  el("r1").className = n === 1 ? "" : "hidden";
+  el("r2").className = n === 2 ? "" : "hidden";
+  if (n === 1) paint1();
+  if (n === 2){ i2 = 0; ok2 = 0; paint2(); }
+}
+
+paint1();
+paint2();
+</script>
+</body>
+</html>
