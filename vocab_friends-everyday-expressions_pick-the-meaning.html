@@ -1,0 +1,50 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Everyday Expressions: Pick the Meaning</title>
+<style>
+*{box-sizing:border-box}body{margin:0;font-family:Segoe UI,Arial,sans-serif;background:#fff4ec;color:#1f2a44;display:flex;justify-content:center;padding:18px}
+.card{background:#fff;border-radius:20px;max-width:640px;width:100%;padding:24px;box-shadow:0 6px 20px rgba(31,42,68,.12)}
+h1{font-size:24px;margin:0 0 6px;color:#1f2a44}.sub{color:#555;margin-bottom:16px}
+.bar{height:10px;background:#ffe3d3;border-radius:6px;margin-bottom:16px}.bar div{height:100%;width:0;background:#ff8a65;border-radius:6px;transition:width .3s}
+.q{font-size:21px;line-height:1.5;margin:14px 0 18px;background:#e8f7f0;border-radius:14px;padding:16px}
+.opts{display:grid;gap:10px}.opt{font-size:19px;padding:14px;border-radius:12px;border:2px solid #1f2a44;background:#fff;cursor:pointer;text-align:left}
+.opt:hover{background:#fff4ec}.opt.right{background:#c8f0d8;border-color:#2e9e5b}.opt.wrong{background:#ffd6d2;border-color:#d9534f}
+.fb{margin-top:14px;font-size:18px;line-height:1.5;min-height:28px}
+.btn{margin-top:14px;font-size:19px;padding:12px 22px;border:none;border-radius:12px;background:#ff8a65;color:#fff;cursor:pointer}
+.hidden{display:none !important}.credit{text-align:center;margin-top:20px;color:#888;font-size:14px}
+.big{font-size:44px;text-align:center}
+</style></head><body><div class="card">
+<h1>Everyday Expressions: Pick the Meaning</h1>
+<div class="sub">Read the sentence. Choose the best expression. Take your time. There is no timer.</div>
+<div class="bar"><div id="bar"></div></div>
+<div id="game">
+<div class="q" id="q"></div><div class="opts" id="opts"></div>
+<div class="fb" id="fb"></div>
+<button class="btn hidden" id="next">Next</button>
+</div>
+<div id="end" class="hidden"><div class="big">🎉</div><h2 id="score" style="text-align:center"></h2><div id="miss"></div><div style="text-align:center"><button class="btn" onclick="start()">Play again</button></div></div>
+<div class="credit">By @inglesconcin.ok</div>
+</div>
+<script>
+var Q=[
+{s:"Nobody wants to say \"I don't like you.\" So people say something kind first, to ____.",o:["cushion the blow","cut it out","keep the change"],a:0,e:"To cushion the blow means to make bad news softer."},
+{s:"The candle is very close to the curtains. Please ____ now!",o:["get over it","put it out","walk out on it"],a:1,e:"Put something out means to stop a fire or a cigarette."},
+{s:"Your little brother keeps touching your things. You say: \"Hey, ____!\"",o:["cut it out","keep the change","cushion the blow"],a:0,e:"Cut it out means stop doing something that annoys me."},
+{s:"My friend is very sad about her breakup, but I know she will ____ soon.",o:["put it out","get over it","hang out"],a:1,e:"Get over something means to feel better after a sad event."},
+{s:"The coffee is 18 pesos. Here is 20 pesos. ____.",o:["Keep the change","Cut it out","Put it out"],a:0,e:"Keep the change means you do not need the extra money back."}
+];
+var i=0,score=0,missed=[],done=false;
+function start(){i=0;score=0;missed=[];document.getElementById('game').classList.remove('hidden');document.getElementById('end').classList.add('hidden');show()}
+function show(){done=false;var q=Q[i];document.getElementById('q').textContent=q.s;document.getElementById('fb').textContent='';document.getElementById('next').classList.add('hidden');
+document.getElementById('bar').style.width=(i/Q.length*100)+'%';var o=document.getElementById('opts');o.innerHTML='';
+q.o.forEach(function(t,k){var b=document.createElement('button');b.className='opt';b.textContent=t;b.onclick=function(){pick(k,b)};o.appendChild(b)})}
+function pick(k,b){if(done)return;done=true;var q=Q[i],all=document.querySelectorAll('.opt');
+if(k===q.a){b.classList.add('right');score++;document.getElementById('fb').textContent='Great! '+q.e}
+else{b.classList.add('wrong');all[q.a].classList.add('right');missed.push(q);document.getElementById('fb').textContent='Good try. The best answer is "'+q.o[q.a]+'". '+q.e}
+var n=document.getElementById('next');n.classList.remove('hidden');n.textContent=(i===Q.length-1)?'See my result':'Next'}
+document.getElementById('next').onclick=function(){i++;if(i>=Q.length){end()}else show()};
+function end(){document.getElementById('game').classList.add('hidden');document.getElementById('end').classList.remove('hidden');document.getElementById('bar').style.width='100%';
+document.getElementById('score').textContent='You got '+score+' out of '+Q.length;
+var m=document.getElementById('miss');m.innerHTML=missed.length?'<p><b>Let us look again:</b></p>'+missed.map(function(q){return '<p>'+q.o[q.a]+': '+q.e+'</p>'}).join(''):'<p style="text-align:center">Perfect! Great job!</p>'}
+start();
+</script></body></html>
