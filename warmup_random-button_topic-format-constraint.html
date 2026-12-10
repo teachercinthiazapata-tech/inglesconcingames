@@ -1,0 +1,98 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>The Random Button: Topic, Format and Constraint</title>
+<style>
+  * { box-sizing: border-box; }
+  body { margin: 0; font-family: 'Segoe UI', Arial, sans-serif; background: linear-gradient(135deg, #FFE8D6 0%, #D6F5EA 100%); min-height: 100vh; padding: 18px; display: flex; justify-content: center; }
+  .wrap { max-width: 560px; width: 100%; }
+  h1 { text-align: center; color: #1E3A5F; font-size: 22px; margin: 4px 0; }
+  .sub { text-align: center; color: #E07A5F; font-weight: 600; font-size: 14px; margin-bottom: 14px; }
+  .hidden { display: none !important; }
+  .reel { background: #fff; border-radius: 18px; padding: 14px 16px; box-shadow: 0 6px 18px rgba(30,58,95,0.12); margin-bottom: 12px; border-left: 8px solid #E07A5F; }
+  .reel.f { border-left-color: #6B8F87; }
+  .reel.c { border-left-color: #1E3A5F; }
+  .lab { font-size: 12px; font-weight: 700; letter-spacing: 1px; color: #6B8F87; text-transform: uppercase; }
+  .val { font-size: 20px; font-weight: 700; color: #1E3A5F; min-height: 56px; display: flex; align-items: center; line-height: 1.3; }
+  .val.spin { color: #B7C4D1; }
+  .hint { background: #EAF7F0; border-radius: 10px; padding: 8px 10px; color: #1E3A5F; font-size: 14px; margin-top: 4px; }
+  .row { display: flex; gap: 10px; justify-content: center; flex-wrap: wrap; margin-top: 10px; }
+  .btn { padding: 12px 26px; border-radius: 30px; border: none; font-size: 15px; font-weight: 600; cursor: pointer; }
+  .go { background: #E07A5F; color: #fff; font-size: 17px; }
+  .go:disabled { background: #E9C6BA; cursor: not-allowed; }
+  .mini { background: #EAF2F0; color: #1E3A5F; padding: 6px 14px; font-size: 13px; margin-top: 6px; }
+  .tip { text-align: center; color: #6B8F87; font-size: 13px; margin-top: 10px; }
+  .foot { text-align: center; color: #6B8F87; font-size: 12px; margin-top: 12px; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>The Random Button</h1>
+  <div class="sub">Press the button. Chance chooses your topic, your format and your challenge.</div>
+
+  <div class="reel"><div class="lab">1. Topic</div><div class="val" id="v0">?</div></div>
+  <div class="reel f"><div class="lab">2. Format</div><div class="val" id="v1">?</div></div>
+  <div class="reel c"><div class="lab">3. Constraint</div><div class="val" id="v2">?</div>
+    <button class="btn mini hidden" id="hintBtn">Need help? Show a starter</button>
+    <div class="hint hidden" id="hint"></div>
+  </div>
+
+  <div class="row">
+    <button class="btn go" id="goBtn">Spin all three</button>
+  </div>
+  <div class="row">
+    <button class="btn mini" id="r0">Change topic</button>
+    <button class="btn mini" id="r1">Change format</button>
+    <button class="btn mini" id="r2">Change constraint</button>
+  </div>
+  <div class="tip">Speak for 30 to 60 seconds. There is no wrong answer if you follow the constraint.</div>
+  <div class="foot">By @inglesconcin.ok</div>
+</div>
+
+<script>
+var topics = ["a place you want to visit", "your perfect weekend", "a person who inspires you", "a problem you solved", "a skill you want to learn", "a tradition in Argentina", "a series or movie you recommend", "a day at a law firm", "your dream job", "how you start your morning"];
+var formats = ["Explain it to a ten year old", "Give advice to a friend", "Tell it like a news report", "Describe it to a client", "Tell it as a short story", "Convince me in 30 seconds", "Teach it to me in three steps", "Record it as a voice note"];
+var cons = [
+  { t: "Use if + present simple, will, at least twice", h: "If you visit this place, you will love it." },
+  { t: "Use the word deadline", h: "The deadline is very important." },
+  { t: "Use appointment and confirm", h: "Please confirm your appointment." },
+  { t: "Use first, then, finally", h: "First, I wake up. Then I ... Finally, I ..." },
+  { t: "Do not use the word very", h: "Try: great, difficult, important, huge." },
+  { t: "Include one if sentence with please", h: "If you have any questions, please ask me." },
+  { t: "Use the words step and delay", h: "The next step is easy. If there is a delay, I will wait." },
+  { t: "Start with: Today I am going to talk about...", h: "Today I am going to talk about my morning." }
+];
+var banks = [topics, formats, cons], idx = [-1, -1, -1], busy = false;
+function el(i) { return document.getElementById(i); }
+function text(b, i) { return b === 2 ? cons[i].t : banks[b][i]; }
+function spin(b, delay, done) {
+  var node = el("v" + b), n = banks[b].length, ticks = 0, total = 12 + Math.floor(delay / 60);
+  var pick = Math.floor(Math.random() * n);
+  if (pick === idx[b]) pick = (pick + 1) % n;
+  node.classList.add("spin");
+  var timer = setInterval(function () {
+    node.textContent = text(b, Math.floor(Math.random() * n));
+    ticks++;
+    if (ticks >= total) {
+      clearInterval(timer); node.classList.remove("spin");
+      idx[b] = pick; node.textContent = text(b, pick);
+      if (b === 2) { el("hint").classList.add("hidden"); el("hintBtn").classList.remove("hidden"); }
+      if (done) done();
+    }
+  }, 70);
+}
+el("goBtn").onclick = function () {
+  if (busy) return; busy = true; el("goBtn").disabled = true;
+  spin(0, 0); spin(1, 300); spin(2, 600, function () { busy = false; el("goBtn").disabled = false; });
+};
+[0, 1, 2].forEach(function (b) { el("r" + b).onclick = function () { if (!busy) spin(b, 0); }; });
+el("hintBtn").onclick = function () {
+  if (idx[2] < 0) return;
+  el("hint").textContent = "Starter: " + cons[idx[2]].h;
+  el("hint").classList.remove("hidden"); el("hintBtn").classList.add("hidden");
+};
+</script>
+</body>
+</html>
