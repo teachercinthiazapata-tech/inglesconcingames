@@ -1,0 +1,302 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>The Trip So Far</title>
+<style>
+  :root{
+    --navy:#1F3A5F; --coral:#E07A5F; --mint:#5FB58F; --peach:#FDEEE6;
+    --cream:#FFF8F0; --grey:#C9D2DC; --yell:#F2C14E;
+  }
+  *{box-sizing:border-box;}
+  .hidden{display:none !important;}
+  body{
+    margin:0; padding:18px 16px 44px;
+    font-family:"Trebuchet MS","Segoe UI",system-ui,sans-serif;
+    background:var(--cream); color:var(--navy);
+  }
+  .wrap{max-width:820px;margin:0 auto;}
+  h1{font-size:1.8rem;margin:0 0 4px;text-align:center;}
+  .sub{text-align:center;color:#6b7b8c;margin:0 0 18px;}
+  .card{background:#fff;border:3px solid var(--grey);border-radius:18px;padding:22px;margin-bottom:16px;}
+  .how{background:var(--peach);border-radius:12px;padding:12px 14px;font-size:.95rem;margin-bottom:16px;line-height:1.5;}
+  .bar{height:12px;background:#EDF1F5;border-radius:99px;overflow:hidden;margin-bottom:14px;}
+  .bar i{display:block;height:100%;background:var(--mint);width:0;transition:width .3s;}
+  .chip{
+    display:inline-block;background:var(--navy);color:#fff;border-radius:99px;
+    padding:5px 14px;font-size:.8rem;letter-spacing:1px;font-weight:bold;margin-bottom:12px;
+  }
+  .counter{text-align:center;color:#6b7b8c;font-size:.92rem;margin-bottom:6px;}
+  .head{text-align:center;}
+  .q{font-size:1.18rem;text-align:center;margin:4px 0 18px;line-height:1.45;font-weight:bold;}
+  .opts{display:flex;flex-direction:column;gap:12px;max-width:540px;margin:0 auto;}
+  .opt{
+    border:3px solid var(--grey);background:#fff;color:var(--navy);border-radius:14px;
+    padding:14px 16px;font-size:1.05rem;cursor:pointer;font-family:inherit;text-align:left;line-height:1.4;
+  }
+  .opt:hover:not(:disabled){border-color:var(--coral);}
+  .opt.right{background:#E8F5EF;border-color:var(--mint);}
+  .opt.wrong{background:#FBE9E4;border-color:var(--coral);}
+  .msg{margin-top:16px;padding:14px;border-radius:14px;background:var(--peach);font-size:1.02rem;line-height:1.5;min-height:26px;}
+  .msg.good{background:#E8F5EF;border:3px solid var(--mint);}
+  .msg.bad{background:#FBE9E4;border:3px solid var(--coral);}
+  .row{display:flex;gap:12px;justify-content:center;margin-top:16px;flex-wrap:wrap;}
+  .btn{border:none;background:var(--navy);color:#fff;border-radius:14px;padding:13px 22px;
+    font-size:1rem;font-weight:bold;cursor:pointer;font-family:inherit;}
+  .btn.mintbtn{background:var(--mint);}
+  .final h2{text-align:center;font-size:1.5rem;margin:0 0 6px;}
+  .final .big{text-align:center;font-size:3rem;font-weight:bold;color:var(--coral);margin:4px 0 14px;}
+  .bd{max-width:460px;margin:0 auto;}
+  .bd .line{display:flex;align-items:center;gap:12px;margin-bottom:10px;font-size:1rem;}
+  .bd .name{flex:0 0 190px;}
+  .bd .track{flex:1;height:14px;background:#EDF1F5;border-radius:99px;overflow:hidden;}
+  .bd .track i{display:block;height:100%;background:var(--mint);}
+  .bd .track i.low{background:var(--coral);}
+  .bd .n{flex:0 0 52px;text-align:right;color:#6b7b8c;font-size:.92rem;}
+  footer{text-align:center;color:#8a99a8;font-size:.85rem;margin-top:22px;}
+  @media (max-width:600px){ h1{font-size:1.4rem;} .bd .name{flex:0 0 120px;font-size:.9rem;} }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>The Trip So Far</h1>
+  <p class="sub">Everything from the trip, mixed together. The older it is, the more often it comes back.</p>
+
+  <div class="card" id="play">
+    <div class="how">Twelve questions from every situation you have studied. They are mixed on purpose, and you get a different set every time you play.</div>
+    <div class="bar"><i id="bar"></i></div>
+    <div class="counter" id="counter"></div>
+    <div class="head"><span class="chip" id="chip"></span></div>
+    <p class="q" id="q"></p>
+    <div class="opts" id="opts"></div>
+    <div class="msg" id="msg">Choose an answer.</div>
+  </div>
+
+  <div class="card final hidden" id="final">
+    <h2>Your score</h2>
+    <div class="big" id="score"></div>
+    <div class="bd" id="bd"></div>
+    <div class="row"><button class="btn mintbtn" onclick="start()">Play again with new questions</button></div>
+  </div>
+
+  <footer>Inglés con Cin</footer>
+</div>
+
+<script>
+/* ------------------------------------------------------------------
+   THE BANK
+   Each theme is one object. To add a new theme later, push another
+   object at the END of this array, oldest first. Nothing else changes:
+   the weights, the draw and the score breakdown adjust on their own.
+------------------------------------------------------------------- */
+var BANK = [
+  { theme: "At the airport", items: [
+    { q:"Your flight is boarding at gate C14. What do you do?",
+      o:["Go to the gate","Pick up your suitcase","Buy a ticket"], a:0,
+      why:"Boarding means people are getting on the plane. You go to the gate." },
+    { q:"Where do you pick up your suitcase after the flight?",
+      o:["At baggage claim","At the gate","At the check in desk"], a:0,
+      why:"Baggage claim is the place with the moving belts." },
+    { q:"The flight is delayed. What does that mean?",
+      o:["It leaves later","It leaves earlier","It is full"], a:0,
+      why:"Delayed means later than the time on your ticket." },
+    { q:"What do you show at the gate?",
+      o:["Your boarding pass","Your receipt","Your change"], a:0,
+      why:"The boarding pass is the paper or the phone screen with your seat on it." },
+    { q:"The small bag you take on the plane with you is a...",
+      o:["carry on","baggage claim","boarding pass"], a:0,
+      why:"A carry on goes with you. The big one goes under the plane." }
+  ]},
+  { theme: "At the diner", items: [
+    { q:"The waiter asks: is that for here or to go? What does he want to know?",
+      o:["If you eat there or take it away","If you want more coffee","If you want the check"], a:0,
+      why:"For here means at the table. To go means you take it with you." },
+    { q:"The menu says breakfast is served all day. Can you have eggs at eight in the evening?",
+      o:["Yes","No, only in the morning","Only on Sundays"], a:0,
+      why:"Served all day means at any hour, and American diners really do it." },
+    { q:"You finished your meal and you want to pay. What do you ask for?",
+      o:["The check","The menu","The change"], a:0,
+      why:"In the United States it is the check. In England they say the bill." },
+    { q:"In an American restaurant, what do you leave for the waiter?",
+      o:["A tip","The change","The receipt"], a:0,
+      why:"A tip is extra money for the service, and it is expected, not optional." },
+    { q:"Which answer works for: can I get you anything else?",
+      o:["No, thank you. Just the check, please.","Yes, I am looking for a bakery.","Go straight two blocks."], a:0,
+      why:"Anything else means one more thing to eat or drink, and it usually comes at the end." }
+  ]},
+  { theme: "Directions and the subway", items: [
+    { q:"Go straight two blocks. How far do you walk?",
+      o:["Two blocks","Four blocks","One block"], a:0,
+      why:"Go straight on its own is one block, so the number is the whole message." },
+    { q:"The museum is across from the park. Where is it?",
+      o:["On the other side of the street","Beside the park","Inside the park"], a:0,
+      why:"Across from needs a street in the middle. Next to means they touch." },
+    { q:"The express train...",
+      o:["skips stations","stops at every station","only runs at night"], a:0,
+      why:"The express skips stations. The local stops everywhere." },
+    { q:"Take the second left. What do you do?",
+      o:["Turn left at the second street","Turn left two times","Walk left for two blocks"], a:0,
+      why:"Take plus the number plus left or right. It is how New Yorkers really say it." },
+    { q:"The door where you go into a building is the...",
+      o:["entrance","corner","exit"], a:0,
+      why:"You go in through the entrance and out through the exit." }
+  ]},
+  { theme: "Shopping and paying", items: [
+    { q:"The jacket costs too much. What do you ask?",
+      o:["Do you have a cheaper one?","Do you have a more cheap one?","Do you have a cheap more one?"], a:0,
+      why:"Short adjectives take er at the end, never more in front." },
+    { q:"Where do you try clothes on in a shop?",
+      o:["In the fitting room","At the register","At the entrance"], a:0,
+      why:"The fitting room, also called the dressing room in the United States." },
+    { q:"The shirt is too small. What do you ask?",
+      o:["Do you have a bigger one?","Do you have a more big one?","Do you have a big one more?"], a:0,
+      why:"Big becomes bigger, with two g." },
+    { q:"The sign says it is on sale. What does that mean?",
+      o:["It is cheaper than usual","Somebody is selling it","You cannot try it on"], a:0,
+      why:"On sale means a discount. For sale only means somebody is selling it." },
+    { q:"The blue one is ___ than the black one.",
+      o:["better","more good","gooder"], a:0,
+      why:"Good is irregular: good, better, the best." }
+  ]},
+  { theme: "The receipt", items: [
+    { q:"What is the subtotal on a receipt?",
+      o:["The price before the tax","The price with the tax","The money you get back"], a:0,
+      why:"Sub means before. The total comes after the tax is added." },
+    { q:"What is sales tax?",
+      o:["Money the state adds at the end","A discount","The tip"], a:0,
+      why:"In most of the United States it is not in the price on the tag, so the total is always higher." },
+    { q:"You want to return something to a shop. What do you need?",
+      o:["The receipt","The change","The tip"], a:0,
+      why:"No receipt, no return. That is why you keep it." },
+    { q:"The policy says items must be unused. Can you return a mug you drank from?",
+      o:["No","Yes","Only with a card"], a:0,
+      why:"Unused means never used, not even once." },
+    { q:"What is your change?",
+      o:["The money you get back","The money you pay","The price before the tax"], a:0,
+      why:"Change has no plural in this meaning. Here is your change." }
+  ]}
+];
+
+var PER_ROUND = 12;
+var set = [], idx = 0, ok = 0, perTheme = {};
+
+function el(id){ return document.getElementById(id); }
+
+function shuffle(a){
+  for (var k = a.length - 1; k > 0; k--){
+    var j = Math.floor(Math.random() * (k + 1));
+    var t = a[k]; a[k] = a[j]; a[j] = t;
+  }
+  return a;
+}
+
+/* Older themes weigh more: the first theme in the array gets the
+   highest weight, the newest one the lowest. */
+function buildPool(){
+  var pool = [];
+  var n = BANK.length;
+  BANK.forEach(function(th, ti){
+    var weight = n - ti;          // oldest theme, biggest number
+    th.items.forEach(function(it, ii){
+      pool.push({ ti: ti, ii: ii, w: weight });
+    });
+  });
+  return pool;
+}
+
+function draw(){
+  var pool = buildPool();
+  var picked = [];
+  var want = Math.min(PER_ROUND, pool.length);
+  while (picked.length < want && pool.length){
+    var total = pool.reduce(function(s, x){ return s + x.w; }, 0);
+    var r = Math.random() * total;
+    var i = 0;
+    while (r > pool[i].w){ r -= pool[i].w; i++; }
+    picked.push(pool[i]);
+    pool.splice(i, 1);            // no repeats inside one round
+  }
+  return picked;
+}
+
+function start(){
+  set = draw(); idx = 0; ok = 0; perTheme = {};
+  BANK.forEach(function(t){ perTheme[t.theme] = { ok: 0, n: 0 }; });
+  el("final").className = "card final hidden";
+  el("play").className = "card";
+  paint();
+}
+
+function paint(){
+  var cur = set[idx];
+  var th = BANK[cur.ti];
+  var it = th.items[cur.ii];
+  el("chip").textContent = th.theme.toUpperCase();
+  el("counter").textContent = "Question " + (idx + 1) + " of " + set.length;
+  el("bar").style.width = Math.round(idx / set.length * 100) + "%";
+  el("q").textContent = it.q;
+  var box = el("opts");
+  box.innerHTML = "";
+  shuffle(it.o.map(function(txt, i){ return { txt: txt, i: i }; })).forEach(function(o){
+    var b = document.createElement("button");
+    b.className = "opt";
+    b.textContent = o.txt;
+    b.onclick = function(){ answer(b, o.i); };
+    box.appendChild(b);
+  });
+  el("msg").className = "msg";
+  el("msg").textContent = "Choose an answer.";
+}
+
+function answer(btn, i){
+  var cur = set[idx];
+  var th = BANK[cur.ti];
+  var it = th.items[cur.ii];
+  var buttons = el("opts").querySelectorAll("button");
+  for (var k = 0; k < buttons.length; k++){ buttons[k].disabled = true; }
+  var right = (i === it.a);
+  perTheme[th.theme].n++;
+  if (right){
+    ok++;
+    perTheme[th.theme].ok++;
+    btn.className = "opt right";
+  } else {
+    btn.className = "opt wrong";
+    for (var j = 0; j < buttons.length; j++){
+      if (buttons[j].textContent === it.o[it.a]) buttons[j].className = "opt right";
+    }
+  }
+  el("msg").className = "msg " + (right ? "good" : "bad");
+  el("msg").innerHTML = (right ? "Yes. " : "Not that one. ") + "<strong>" + it.o[it.a] + "</strong><br>" + it.why;
+  setTimeout(function(){
+    if (idx < set.length - 1){ idx++; paint(); }
+    else finish();
+  }, 3400);
+}
+
+function finish(){
+  el("bar").style.width = "100%";
+  el("play").className = "card hidden";
+  el("final").className = "card final";
+  el("score").textContent = ok + " / " + set.length;
+  var bd = el("bd");
+  bd.innerHTML = "";
+  BANK.forEach(function(t){
+    var p = perTheme[t.theme];
+    if (!p.n) return;
+    var pct = Math.round(p.ok / p.n * 100);
+    var line = document.createElement("div");
+    line.className = "line";
+    line.innerHTML =
+      '<span class="name">' + t.theme + '</span>' +
+      '<span class="track"><i class="' + (pct < 60 ? "low" : "") + '" style="width:' + pct + '%"></i></span>' +
+      '<span class="n">' + p.ok + "/" + p.n + "</span>";
+    bd.appendChild(line);
+  });
+}
+
+start();
+</script>
+</body>
+</html>
