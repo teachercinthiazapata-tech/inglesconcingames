@@ -1,0 +1,196 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Honesty and Money: Unscramble the Word</title>
+<style>
+  :root{--navy:#1B2A4A;--orange:#B5651D;--gold:#8A5A00;--green:#2E7D32;--red:#C0392B;}
+  *{box-sizing:border-box;}
+  body{font-family:'Segoe UI',Tahoma,Geneva,Verdana,sans-serif;background:linear-gradient(135deg,#FBF7F0 0%,#F0E6D6 100%);margin:0;padding:20px;color:#222;}
+  .wrap{max-width:660px;margin:0 auto;}
+  h1{color:var(--navy);text-align:center;margin:0 0 4px;font-size:25px;}
+  .subtitle{text-align:center;color:var(--gold);font-style:italic;margin-bottom:12px;}
+  .instructions{background:#fff;border-left:5px solid var(--orange);padding:12px 18px;border-radius:8px;margin-bottom:16px;font-size:15px;}
+  .hidden{display:none !important;}
+  .stats{text-align:center;font-weight:700;color:var(--navy);margin-bottom:12px;font-size:18px;}
+  .stats span{color:var(--orange);}
+  .panel{background:#fff;border-radius:14px;padding:22px;box-shadow:0 6px 18px rgba(0,0,0,.12);}
+  .label{font-size:13px;color:#888;text-align:center;margin-bottom:10px;}
+  .clue{font-size:19px;color:var(--navy);text-align:center;padding:16px;background:#fff8ec;border:2px solid var(--orange);border-radius:12px;margin-bottom:16px;font-weight:600;}
+  .slots{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;margin-bottom:16px;min-height:50px;}
+  .slot{width:38px;height:46px;border-bottom:3px dashed var(--orange);background:#fff8ec;border-radius:6px;display:flex;align-items:center;justify-content:center;font-size:22px;font-weight:700;color:var(--navy);text-transform:uppercase;}
+  .slot.filled{border-bottom-style:solid;background:#eef3fb;}
+  .slot.right{background:#e8f5e9;border-bottom-color:var(--green);color:#1b5e20;}
+  .slot.wrong{background:#fdecea;border-bottom-color:var(--red);color:var(--red);}
+  .space{width:18px;}
+  .tiles{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin-bottom:14px;min-height:50px;}
+  .tile{width:44px;height:48px;border:2px solid var(--navy);border-radius:10px;background:#fff;color:var(--navy);font-size:22px;font-weight:700;text-transform:uppercase;cursor:pointer;display:flex;align-items:center;justify-content:center;user-select:none;}
+  .tile:hover{background:#f0f4fa;}
+  .tile.used{visibility:hidden;}
+  .btns{text-align:center;}
+  button{background:var(--orange);color:#fff;border:none;padding:11px 22px;border-radius:8px;font-size:15px;cursor:pointer;margin:4px;}
+  button:hover{background:var(--gold);}
+  button.secondary{background:#eee;color:var(--navy);}
+  .explain{margin-top:14px;padding:12px 16px;border-radius:8px;background:#f0f4fa;color:var(--navy);font-size:14.5px;text-align:center;}
+  #win{text-align:center;background:#fff;border-radius:14px;padding:26px;box-shadow:0 6px 18px rgba(0,0,0,.12);}
+  #win h2{color:var(--green);}
+  footer{margin-top:22px;text-align:center;font-size:13px;color:#888;}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>Honesty and Money</h1>
+  <div class="subtitle">Unscramble the Word</div>
+  <div class="instructions">Read the clue. Tap the letters in the right order to build the word. Use Undo to remove the last letter, or Clear to start again.</div>
+  <div class="stats">Solved without errors: <span id="score">0</span> / 8</div>
+
+  <div class="panel" id="panel">
+    <div class="label" id="label"></div>
+    <div class="clue" id="clue"></div>
+    <div class="slots" id="slots"></div>
+    <div class="tiles" id="tiles"></div>
+    <div class="btns">
+      <button class="secondary" id="undoBtn" onclick="undo()">Undo</button>
+      <button class="secondary" id="clearBtn" onclick="clearAll()">Clear</button>
+      <button id="nextBtn" class="hidden" onclick="next()">Next</button>
+    </div>
+    <div class="explain hidden" id="explain"></div>
+  </div>
+
+  <div id="win" class="hidden">
+    <h2>Well done!</h2>
+    <p id="winText"></p>
+    <button onclick="init()">Play again</button>
+  </div>
+  <footer>Inglés con Cin &middot; Interactive English Practice</footer>
+</div>
+<script>
+const words = [
+  {w:"earn", clue:"To get money by working."},
+  {w:"steal", clue:"To take something that is not yours."},
+  {w:"reward", clue:"Something good you get for doing something well."},
+  {w:"debt", clue:"Money or a favor that you owe someone."},
+  {w:"inconvenience", clue:"A small problem that makes things difficult. We say sorry for it in formal letters."},
+  {w:"change", clue:"The extra money you get back after paying. In a shop you can say: Keep the ___."},
+  {w:"unfair", clue:"Not right or not equal for everyone."},
+  {w:"promise", clue:"To say that you will definitely do something."}
+];
+let order=[], idx=0, score=0, tiles=[], picked=[], hadError=false, done=false;
+
+function shuffle(a){const c=[...a];for(let i=c.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[c[i],c[j]]=[c[j],c[i]];}return c;}
+
+function init(){
+  order = shuffle(words.map((_,i)=>i));
+  idx = 0; score = 0;
+  document.getElementById('score').textContent = 0;
+  document.getElementById('win').classList.add('hidden');
+  document.getElementById('panel').classList.remove('hidden');
+  load();
+}
+
+function scramble(word){
+  let letters = word.split('');
+  let s = shuffle(letters);
+  let tries = 0;
+  while(s.join('') === word && tries < 10){ s = shuffle(letters); tries++; }
+  return s;
+}
+
+function load(){
+  const it = words[order[idx]];
+  hadError = false; done = false; picked = [];
+  tiles = scramble(it.w);
+  document.getElementById('label').textContent = 'Word ' + (idx+1) + ' of ' + words.length;
+  document.getElementById('clue').textContent = it.clue;
+  document.getElementById('explain').classList.add('hidden');
+  document.getElementById('nextBtn').classList.add('hidden');
+  document.getElementById('undoBtn').classList.remove('hidden');
+  document.getElementById('clearBtn').classList.remove('hidden');
+  render();
+}
+
+function render(){
+  const it = words[order[idx]];
+  const slots = document.getElementById('slots');
+  slots.innerHTML = '';
+  for(let i=0;i<it.w.length;i++){
+    const s = document.createElement('div');
+    s.className = 'slot';
+    if(i < picked.length){
+      s.classList.add('filled');
+      s.textContent = tiles[picked[i]];
+    }
+    slots.appendChild(s);
+  }
+  const box = document.getElementById('tiles');
+  box.innerHTML = '';
+  tiles.forEach((ch, i) => {
+    const t = document.createElement('div');
+    t.className = 'tile' + (picked.includes(i) ? ' used' : '');
+    t.textContent = ch;
+    t.addEventListener('click', () => pickTile(i));
+    box.appendChild(t);
+  });
+}
+
+function pickTile(i){
+  if(done) return;
+  const it = words[order[idx]];
+  if(picked.includes(i) || picked.length >= it.w.length) return;
+  picked.push(i);
+  render();
+  if(picked.length === it.w.length) check();
+}
+
+function undo(){
+  if(done) return;
+  picked.pop();
+  document.getElementById('explain').classList.add('hidden');
+  render();
+}
+
+function clearAll(){
+  if(done) return;
+  picked = [];
+  document.getElementById('explain').classList.add('hidden');
+  render();
+}
+
+function check(){
+  const it = words[order[idx]];
+  const attempt = picked.map(i => tiles[i]).join('');
+  const slots = document.querySelectorAll('#slots .slot');
+  const ex = document.getElementById('explain');
+  if(attempt === it.w){
+    done = true;
+    slots.forEach(s => s.classList.add('right'));
+    if(!hadError){ score++; document.getElementById('score').textContent = score; }
+    ex.textContent = 'Correct! ' + it.w + ': ' + it.clue;
+    ex.classList.remove('hidden');
+    document.getElementById('nextBtn').classList.remove('hidden');
+    document.getElementById('undoBtn').classList.add('hidden');
+    document.getElementById('clearBtn').classList.add('hidden');
+  } else {
+    hadError = true;
+    slots.forEach(s => s.classList.add('wrong'));
+    ex.textContent = 'Not quite. Press Undo to remove the last letter, or Clear to try again.';
+    ex.classList.remove('hidden');
+  }
+}
+
+function next(){
+  idx++;
+  if(idx >= words.length){
+    document.getElementById('panel').classList.add('hidden');
+    document.getElementById('win').classList.remove('hidden');
+    document.getElementById('winText').textContent = 'You solved ' + score + ' of ' + words.length + ' words without any errors.';
+  } else {
+    load();
+  }
+}
+
+init();
+</script>
+</body>
+</html>

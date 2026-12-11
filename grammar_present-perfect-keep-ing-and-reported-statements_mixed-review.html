@@ -1,0 +1,147 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Present Perfect, Keep + -ing and Reported Statements: Mixed Review</title>
+<style>
+  :root{--navy:#1B2A4A;--orange:#B5651D;--gold:#8A5A00;--green:#2E7D32;--red:#C0392B;--violet:#6A4FB3;}
+  *{box-sizing:border-box;}
+  body{font-family:'Segoe UI',Tahoma,Geneva,Verdana,sans-serif;background:linear-gradient(135deg,#FBF7F0 0%,#F0E6D6 100%);margin:0;padding:20px;color:#222;}
+  .wrap{max-width:660px;margin:0 auto;}
+  h1{color:var(--navy);text-align:center;margin:0 0 4px;font-size:25px;}
+  .subtitle{text-align:center;color:var(--gold);font-style:italic;margin-bottom:12px;}
+  .instructions{background:#fff;border-left:5px solid var(--orange);padding:12px 18px;border-radius:8px;margin-bottom:16px;font-size:15px;}
+  .hidden{display:none !important;}
+  .stats{text-align:center;font-weight:700;color:var(--navy);margin-bottom:12px;font-size:18px;}
+  .stats span{color:var(--orange);}
+  .panel{background:#fff;border-radius:14px;padding:22px;box-shadow:0 6px 18px rgba(0,0,0,.12);}
+  .label{font-size:13px;color:#888;text-align:center;margin-bottom:8px;}
+  .badge{display:inline-block;padding:4px 12px;border-radius:999px;font-size:12px;font-weight:700;color:#fff;margin-bottom:10px;}
+  .badge.pp{background:var(--navy);}
+  .badge.keep{background:var(--orange);}
+  .badge.rep{background:var(--violet);}
+  .badgewrap{text-align:center;}
+  .prompt{font-size:19px;color:var(--navy);text-align:center;padding:14px;background:#fff8ec;border:2px solid var(--orange);border-radius:12px;margin-bottom:14px;font-weight:600;}
+  .opts{display:flex;flex-direction:column;gap:8px;}
+  .opt{padding:12px 14px;border:2px solid var(--navy);border-radius:12px;background:#fff;color:var(--navy);cursor:pointer;font-size:16px;text-align:left;}
+  .opt:hover{background:#f0f4fa;}
+  .opt.good{background:#e8f5e9;border-color:var(--green);color:#1b5e20;font-weight:700;}
+  .opt.bad{background:#fdecea;border-color:var(--red);color:var(--red);}
+  .opt.locked{pointer-events:none;}
+  .explain{margin-top:14px;padding:12px 16px;border-radius:8px;background:#f0f4fa;color:var(--navy);font-size:14.5px;}
+  .center{text-align:center;}
+  button{background:var(--orange);color:#fff;border:none;padding:11px 24px;border-radius:8px;font-size:15px;cursor:pointer;margin-top:12px;}
+  button:hover{background:var(--gold);}
+  #win{text-align:center;background:#fff;border-radius:14px;padding:26px;box-shadow:0 6px 18px rgba(0,0,0,.12);}
+  #win h2{color:var(--green);}
+  footer{margin-top:22px;text-align:center;font-size:13px;color:#888;}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>Mixed Grammar Review</h1>
+  <div class="subtitle">Present perfect, keep + -ing and reported statements</div>
+  <div class="instructions">Read the prompt and choose the correct sentence. A label tells you which grammar point it is. You can try again if you choose a wrong one.</div>
+  <div class="stats">Correct on the first try: <span id="score">0</span> / 12</div>
+
+  <div class="panel" id="panel">
+    <div class="label" id="label"></div>
+    <div class="badgewrap"><span class="badge" id="badge"></span></div>
+    <div class="prompt" id="prompt"></div>
+    <div class="opts" id="opts"></div>
+    <div class="explain hidden" id="explain"></div>
+    <div class="center"><button id="nextBtn" class="hidden" onclick="next()">Next</button></div>
+  </div>
+
+  <div id="win" class="hidden">
+    <h2>Great work!</h2>
+    <p id="winText"></p>
+    <button onclick="init()">Play again</button>
+  </div>
+  <footer>Inglés con Cin &middot; Interactive English Practice</footer>
+</div>
+<script>
+const labels = {pp:"Present perfect", keep:"keep + verb-ing", rep:"Reported statement"};
+const items = [
+  {t:"pp", p:"Phoebe has five hundred extra dollars, but she has not used them. Choose the correct sentence.", ok:"Phoebe hasn't spent the money yet.", bad:["Phoebe didn't spent the money yet.","Phoebe hasn't spend the money yet."], why:"Negative present perfect with yet: hasn't + past participle (spent)."},
+  {t:"pp", p:"You ask about someone's life experience. Choose the correct question.", ok:"Have you ever found money on the street?", bad:["Did you ever found money on the street?","Have you ever find money on the street?"], why:"Experience question: Have you ever + past participle (found)."},
+  {t:"pp", p:"You finished a call with the bank a minute ago. Choose the correct sentence.", ok:"I have just talked to the bank.", bad:["I just have talked to the bank yesterday.","I have just talk to the bank."], why:"just goes between have and the past participle (talked). We do not add a finished time like yesterday."},
+  {t:"pp", p:"She returned the money earlier today. Choose the correct sentence.", ok:"She has already given the money back.", bad:["She has already gave the money back.","She already has give the money back."], why:"has + already + past participle (given). Give is irregular: give, gave, given."},
+  {t:"pp", p:"You still know your best friend after ten years. Choose the correct sentence.", ok:"We have known each other for ten years.", bad:["We know each other since ten years.","We have know each other for ten years."], why:"The situation continues now, so present perfect with for. The participle of know is known."},
+  {t:"keep", p:"Chandler smokes in secret again and again. Choose the correct sentence.", ok:"Chandler keeps smoking in secret.", bad:["Chandler keeps to smoke in secret.","Chandler keep smoking in secret."], why:"keep + verb-ing. With Chandler (he) the verb is keeps."},
+  {t:"keep", p:"You ask why someone repeats the same question. Choose the correct question.", ok:"Why do you keep asking me the same question?", bad:["Why you keep asking me the same question?","Why do you keep ask me the same question?"], why:"Question form: do + subject + keep + verb-ing (asking)."},
+  {t:"keep", p:"Joey cracks his knuckles all the time. Choose the correct sentence.", ok:"Joey keeps cracking his knuckles.", bad:["Joey is keep cracking his knuckles.","Joey keeps crack his knuckles."], why:"keeps + verb-ing (cracking). We do not add is before keep."},
+  {t:"rep", p:"Phoebe said, \"It's not mine.\" Choose the correct reported statement.", ok:"Phoebe said that it wasn't hers.", bad:["Phoebe said that it isn't hers.","Phoebe said that it wasn't mine."], why:"The present simple moves back to the past simple (is becomes was), and mine becomes hers."},
+  {t:"rep", p:"Monica said, \"I've decided to break up with Alan.\" Choose the correct reported statement.", ok:"Monica said that she had decided to break up with Alan.", bad:["Monica said that she has decided to break up with Alan.","Monica said that I had decided to break up with Alan."], why:"The present perfect moves back to the past perfect (had decided), and I becomes she."},
+  {t:"rep", p:"Alan said, \"I can't stand your friends.\" Choose the correct reported statement.", ok:"Alan said that he couldn't stand her friends.", bad:["Alan said that he can't stand your friends.","Alan said that I couldn't stand her friends."], why:"can't becomes couldn't, I becomes he and your becomes her."},
+  {t:"rep", p:"Rachel said, \"I could live without it.\" Choose the correct reported statement.", ok:"Rachel said that she could live without it.", bad:["Rachel said that she can live without it.","Rachel said that she lived without it."], why:"could usually stays could in reported speech. Only the pronoun changes: I becomes she."}
+];
+let order=[], idx=0, score=0, firstTry=true;
+
+function shuffle(a){const c=[...a];for(let i=c.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[c[i],c[j]]=[c[j],c[i]];}return c;}
+
+function init(){
+  order = shuffle(items.map((_,i)=>i));
+  idx = 0; score = 0;
+  document.getElementById('score').textContent = 0;
+  document.getElementById('win').classList.add('hidden');
+  document.getElementById('panel').classList.remove('hidden');
+  load();
+}
+
+function load(){
+  firstTry = true;
+  const it = items[order[idx]];
+  document.getElementById('label').textContent = 'Question ' + (idx+1) + ' of ' + items.length;
+  const b = document.getElementById('badge');
+  b.textContent = labels[it.t];
+  b.className = 'badge ' + it.t;
+  document.getElementById('prompt').textContent = it.p;
+  document.getElementById('explain').classList.add('hidden');
+  document.getElementById('nextBtn').classList.add('hidden');
+  const box = document.getElementById('opts');
+  box.innerHTML = '';
+  shuffle([it.ok, ...it.bad]).forEach(text => {
+    const o = document.createElement('div');
+    o.className = 'opt';
+    o.textContent = text;
+    o.addEventListener('click', () => pick(o, text, it));
+    box.appendChild(o);
+  });
+}
+
+function pick(el, text, it){
+  if(el.classList.contains('locked')) return;
+  const ex = document.getElementById('explain');
+  if(text === it.ok){
+    el.classList.add('good');
+    document.querySelectorAll('#opts .opt').forEach(o => o.classList.add('locked'));
+    if(firstTry){ score++; document.getElementById('score').textContent = score; }
+    ex.textContent = 'Correct! ' + it.why;
+    ex.classList.remove('hidden');
+    document.getElementById('nextBtn').classList.remove('hidden');
+  } else {
+    firstTry = false;
+    el.classList.add('bad');
+    el.classList.add('locked');
+    ex.textContent = 'Not quite. Try another sentence.';
+    ex.classList.remove('hidden');
+  }
+}
+
+function next(){
+  idx++;
+  if(idx >= items.length){
+    document.getElementById('panel').classList.add('hidden');
+    document.getElementById('win').classList.remove('hidden');
+    document.getElementById('winText').textContent = 'You got ' + score + ' of ' + items.length + ' right on the first try.';
+  } else {
+    load();
+  }
+}
+
+init();
+</script>
+</body>
+</html>
