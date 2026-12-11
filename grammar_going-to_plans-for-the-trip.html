@@ -1,0 +1,155 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Plans for the Trip</title>
+<style>
+  :root{
+    --navy:#1F3A5F; --coral:#E07A5F; --mint:#5FB58F; --peach:#FDEEE6;
+    --cream:#FFF8F0; --grey:#C9D2DC;
+  }
+  *{box-sizing:border-box;}
+  .hidden{display:none !important;}
+  body{
+    margin:0; padding:18px 16px 44px;
+    font-family:"Trebuchet MS","Segoe UI",system-ui,sans-serif;
+    background:var(--cream); color:var(--navy);
+  }
+  .wrap{max-width:760px;margin:0 auto;}
+  h1{font-size:1.8rem;margin:0 0 4px;text-align:center;}
+  .sub{text-align:center;color:#6b7b8c;margin:0 0 18px;}
+  .card{background:#fff;border:3px solid var(--grey);border-radius:18px;padding:22px;margin-bottom:16px;}
+  .how{background:var(--peach);border-radius:12px;padding:12px 14px;font-size:.95rem;margin-bottom:16px;line-height:1.5;}
+  .counter{text-align:center;color:#6b7b8c;font-size:.92rem;margin-bottom:10px;}
+  .scene{
+    font-size:1.1rem;line-height:1.5;text-align:center;margin:6px 0 14px;
+    background:#F4F7FA;border-radius:12px;padding:14px;
+  }
+  .q{font-size:1.02rem;text-align:center;margin-bottom:16px;color:#4a5a6a;font-weight:bold;}
+  .opts{display:flex;flex-direction:column;gap:12px;max-width:520px;margin:0 auto;}
+  .opt{
+    border:3px solid var(--grey);background:#fff;color:var(--navy);border-radius:14px;
+    padding:14px 16px;font-size:1.05rem;cursor:pointer;font-family:inherit;text-align:left;
+  }
+  .opt:hover:not(:disabled){border-color:var(--coral);}
+  .opt.right{background:#E8F5EF;border-color:var(--mint);}
+  .opt.wrong{background:#FBE9E4;border-color:var(--coral);}
+  .msg{margin-top:16px;padding:14px;border-radius:14px;background:var(--peach);font-size:1.02rem;line-height:1.5;min-height:26px;}
+  .msg.good{background:#E8F5EF;border:3px solid var(--mint);}
+  .msg.bad{background:#FBE9E4;border:3px solid var(--coral);}
+  .score{text-align:center;color:#6b7b8c;margin-top:12px;font-size:.95rem;}
+  .row{display:flex;gap:12px;justify-content:center;margin-top:14px;}
+  .btn{border:none;background:var(--mint);color:#fff;border-radius:14px;padding:12px 20px;
+    font-size:1rem;font-weight:bold;cursor:pointer;font-family:inherit;}
+  footer{text-align:center;color:#8a99a8;font-size:.85rem;margin-top:22px;}
+  @media (max-width:600px){ h1{font-size:1.4rem;} }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>Plans for the Trip</h1>
+  <p class="sub">Talking about what you are going to do, before you do it.</p>
+
+  <div class="card">
+    <div class="how">Read the situation and choose the right sentence. Say it out loud before you click.</div>
+    <div class="counter" id="c"></div>
+    <p class="scene" id="scene"></p>
+    <p class="q">Which sentence is correct?</p>
+    <div class="opts" id="opts"></div>
+    <div class="msg" id="msg">Read the situation, then choose.</div>
+    <div class="score" id="s"></div>
+    <div class="row"><button class="btn" onclick="start()">Start again</button></div>
+  </div>
+
+  <footer>Inglés con Cin</footer>
+</div>
+
+<script>
+var Q = [
+  { scene:"You bought the tickets last week. A friend asks about March.",
+    o:["I'm going to visit New York in March.","I go to visit New York in March.","I will visiting New York in March."], a:0,
+    why:"A plan you already made takes going to plus the bare verb. The tickets are bought, so it is a plan." },
+  { scene:"Taxis are expensive, so you decided weeks ago not to take one.",
+    o:["I'm not going to take a taxi.","I don't going to take a taxi.","I not going to take a taxi."], a:0,
+    why:"The negative goes on the verb be: I'm not going to, she isn't going to, we aren't going to." },
+  { scene:"You want to ask your friend about her hotel.",
+    o:["Are you going to stay in a hotel?","Do you going to stay in a hotel?","Will you going to stay in a hotel?"], a:0,
+    why:"The question starts with be: am, is or are. Never with do." },
+  { scene:"You are both sitting down. The phone rings and nobody moves.",
+    o:["I'll get it.","I'm going to get it.","I get it."], a:0,
+    why:"You decided this second, so it is will. Going to is for a plan you already had." },
+  { scene:"You and your friend agreed yesterday to have dinner at a diner on Friday.",
+    o:["We're going to have dinner at a diner on Friday.","We will to have dinner at a diner on Friday.","We going to have dinner at a diner on Friday."], a:0,
+    why:"Going to always needs be in front of it: we are going to. The be is the part that disappears in Spanish." },
+  { scene:"You want to know your friend's plan for Sunday.",
+    o:["What are you going to do on Sunday?","What do you going to do on Sunday?","What you are going to do on Sunday?"], a:0,
+    why:"Question word, then be, then the subject. What are you, where are you, when are you." },
+  { scene:"Your friend asks: are you going to visit the museum?",
+    o:["Yes, I am.","Yes, I do.","Yes, I going."], a:0,
+    why:"The short answer repeats the verb of the question, and that verb is am." },
+  { scene:"You are telling your friend when you plan to take the subway.",
+    o:["I'm going to take the subway tomorrow morning.","I'm going to take the subway yesterday.","I'm going to took the subway tomorrow."], a:0,
+    why:"Going to looks forward, so the time word has to be in the future, and the verb after to never changes." }
+];
+
+var i = 0, ok = 0;
+
+function el(id){ return document.getElementById(id); }
+
+function shuffle(a){
+  for (var k = a.length - 1; k > 0; k--){
+    var j = Math.floor(Math.random() * (k + 1));
+    var t = a[k]; a[k] = a[j]; a[j] = t;
+  }
+  return a;
+}
+
+function paint(){
+  var t = Q[i];
+  el("c").textContent = "Situation " + (i + 1) + " of " + Q.length;
+  el("scene").textContent = t.scene;
+  el("s").textContent = "Correct: " + ok + " of " + Q.length;
+  var box = el("opts");
+  box.innerHTML = "";
+  shuffle(t.o.map(function(txt, k){ return { txt: txt, k: k }; })).forEach(function(o){
+    var b = document.createElement("button");
+    b.className = "opt";
+    b.textContent = o.txt;
+    b.onclick = function(){ answer(b, o.k); };
+    box.appendChild(b);
+  });
+  el("msg").className = "msg";
+  el("msg").textContent = "Say it out loud, then choose.";
+}
+
+function answer(btn, k){
+  var t = Q[i];
+  var buttons = el("opts").querySelectorAll("button");
+  for (var n = 0; n < buttons.length; n++){ buttons[n].disabled = true; }
+  var right = (k === t.a);
+  if (right){ ok++; btn.className = "opt right"; }
+  else {
+    btn.className = "opt wrong";
+    for (var j = 0; j < buttons.length; j++){
+      if (buttons[j].textContent === t.o[t.a]) buttons[j].className = "opt right";
+    }
+  }
+  el("msg").className = "msg " + (right ? "good" : "bad");
+  el("msg").innerHTML = (right ? "Yes. " : "Not that one. ") + "<strong>" + t.o[t.a] + "</strong><br>" + t.why;
+  el("s").textContent = "Correct: " + ok + " of " + Q.length;
+  setTimeout(function(){
+    if (i < Q.length - 1){ i++; paint(); }
+    else {
+      el("msg").className = "msg good";
+      el("msg").innerHTML = "You got " + ok + " of " + Q.length + ". Now tell me three things you are going to do in New York.";
+    }
+  }, 3600);
+}
+
+function start(){ i = 0; ok = 0; paint(); }
+
+start();
+</script>
+</body>
+</html>
