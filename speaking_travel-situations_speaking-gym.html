@@ -1,0 +1,247 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Speaking Gym</title>
+<style>
+  :root{
+    --navy:#1F3A5F; --coral:#E07A5F; --mint:#5FB58F; --peach:#FDEEE6;
+    --cream:#FFF8F0; --grey:#C9D2DC; --yell:#F2C14E;
+  }
+  *{box-sizing:border-box;}
+  .hidden{display:none !important;}
+  body{
+    margin:0; padding:18px 16px 44px;
+    font-family:"Trebuchet MS","Segoe UI",system-ui,sans-serif;
+    background:var(--cream); color:var(--navy);
+  }
+  .wrap{max-width:900px;margin:0 auto;}
+  h1{font-size:1.8rem;margin:0 0 4px;text-align:center;}
+  .sub{text-align:center;color:#6b7b8c;margin:0 0 18px;}
+  .card{background:#fff;border:3px solid var(--grey);border-radius:18px;padding:22px;margin-bottom:16px;}
+  .how{background:var(--peach);border-radius:12px;padding:12px 14px;font-size:.95rem;margin-bottom:16px;line-height:1.5;}
+  .wheels{display:flex;gap:14px;justify-content:center;flex-wrap:wrap;margin:6px 0 18px;}
+  .wheel{
+    flex:1 1 230px;min-width:210px;border:3px solid var(--grey);border-radius:16px;
+    padding:16px;text-align:center;
+  }
+  .wheel .lab{font-size:.78rem;letter-spacing:1px;color:#6b7b8c;font-weight:bold;margin-bottom:8px;}
+  .wheel .val{font-size:1.1rem;font-weight:bold;line-height:1.4;min-height:64px;display:flex;align-items:center;justify-content:center;}
+  .wheel.w1{background:#FDEEE6;} .wheel.w2{background:#E8F5EF;} .wheel.w3{background:#FFF4D9;}
+  .row{display:flex;gap:12px;justify-content:center;flex-wrap:wrap;margin-bottom:8px;}
+  .btn{border:none;background:var(--navy);color:#fff;border-radius:14px;padding:13px 20px;
+    font-size:1rem;font-weight:bold;cursor:pointer;font-family:inherit;}
+  .btn.mintbtn{background:var(--mint);}
+  .btn.coralbtn{background:var(--coral);}
+  .btn.ghost{background:#fff;color:var(--navy);border:3px solid var(--grey);}
+  .clocks{display:flex;gap:16px;justify-content:center;flex-wrap:wrap;margin:10px 0 6px;}
+  .clock{
+    flex:1 1 200px;max-width:260px;border-radius:16px;padding:14px;text-align:center;
+    background:#F4F7FA;border:3px solid var(--grey);
+  }
+  .clock .lab{font-size:.78rem;letter-spacing:1px;color:#6b7b8c;font-weight:bold;}
+  .clock .t{font-size:2.6rem;font-weight:bold;line-height:1.2;}
+  .clock.think .t{color:var(--coral);}
+  .clock.speak .t{color:var(--mint);}
+  .msg{margin-top:14px;padding:14px;border-radius:14px;background:var(--peach);font-size:1.02rem;line-height:1.5;min-height:26px;}
+  .msg.good{background:#E8F5EF;border:3px solid var(--mint);}
+  .ex{margin-top:14px;padding:16px;border-radius:14px;background:#FFF4D9;font-size:1.02rem;line-height:1.55;}
+  .ex strong{display:block;margin-bottom:2px;}
+  .ex .sep{height:10px;}
+  footer{text-align:center;color:#8a99a8;font-size:.85rem;margin-top:22px;}
+  @media (max-width:600px){ h1{font-size:1.4rem;} .clock .t{font-size:2.1rem;} }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>Speaking Gym</h1>
+  <p class="sub">One card, thirty seconds to think, then you talk. No writing.</p>
+
+  <div class="card">
+    <div class="how">Press Spin. You get a place, a job to do and a challenge. Think for thirty seconds without writing anything, then start the stopwatch and speak. Look at the example only if you are stuck.</div>
+
+    <div class="wheels">
+      <div class="wheel w1"><div class="lab">WHERE YOU ARE</div><div class="val" id="w1">...</div></div>
+      <div class="wheel w2"><div class="lab">WHAT YOU HAVE TO DO</div><div class="val" id="w2">...</div></div>
+      <div class="wheel w3"><div class="lab">YOUR CHALLENGE</div><div class="val" id="w3">...</div></div>
+    </div>
+
+    <div class="row">
+      <button class="btn" id="spin" onclick="spin()">Spin</button>
+      <button class="btn coralbtn" onclick="startThink()">Think: 30 seconds</button>
+      <button class="btn mintbtn" id="spk" onclick="toggleSpeak()">Start speaking</button>
+      <button class="btn ghost" id="exb" onclick="showExample()">See an example</button>
+    </div>
+
+    <div class="clocks">
+      <div class="clock think"><div class="lab">THINK</div><div class="t" id="think">30</div></div>
+      <div class="clock speak"><div class="lab">YOU SPOKE FOR</div><div class="t" id="speak">0s</div></div>
+    </div>
+
+    <div class="msg" id="msg">Press Spin for your first card.</div>
+    <div class="ex hidden" id="ex"></div>
+  </div>
+
+  <footer>Inglés con Cin</footer>
+</div>
+
+<script>
+var PLACES = ["at the airport","in a taxi","at the hotel front desk","in a shop","at a diner","in the street"];
+var TASKS = ["tell them your plan for today","ask for what you need","explain a problem","say no politely","ask the way to your next stop","change your plan out loud"];
+var CHALLENGES = ["use go to three times","never use ing after to","use on, at and in","say I'm going to five times","use three different verbs after going to","speak for 45 seconds without stopping"];
+
+/* the scene, one line per place */
+var SCENE = [
+  "You are at the airport, at the information desk.",
+  "You are in a taxi, and the driver is talking to you.",
+  "You are at the hotel front desk, with your suitcase.",
+  "You are in a shop, and the assistant comes over.",
+  "You are at a diner, and the waiter is at your table.",
+  "You are in the street, and somebody is standing next to you."
+];
+
+/* MODEL[task][challenge] : one way to do that job with that challenge inside */
+var MODEL = [
+  [ "First I'm going to go to the hotel. Then I'm going to go to the museum, and after that I'm going to go to a diner.",
+    "I'm going to walk for an hour, and then I'm going to have lunch. I'm not going to take a taxi.",
+    "On Monday I'm going to be at the museum. In the afternoon I'm going to walk in the park.",
+    "I'm going to get up early. I'm going to have breakfast. I'm going to take the subway. I'm going to visit the park, and I'm going to buy a coffee.",
+    "I'm going to visit the museum, I'm going to eat at a diner, and I'm going to buy a present for my sister.",
+    "Today I'm going to start early, because I want to see a lot. First the park, then the museum, then lunch, and in the afternoon I'm going to walk on Madison Avenue and look at the shops." ],
+  [ "Excuse me, I need to go to the subway. Can I go to 86th Street from here? And where do I go to buy a ticket?",
+    "Excuse me, can I have a map, please? I want to find my hotel.",
+    "Excuse me, I have a reservation at eight, on Friday, in the name of Cid.",
+    "I'm going to need a bigger size. I'm going to pay with a card. I'm going to take this one. I'm going to need a bag, and I'm going to keep the receipt.",
+    "I'm going to order the fish, I'm going to have a coffee after that, and I'm going to pay with a card.",
+    "Excuse me, I need a few things. First, could you help me with the machine? And then I would like to know where the entrance is, because I am not from here and I don't want to be late." ],
+  [ "I'm sorry, I think I'm going to go to the wrong place. I have to go to room 402, and I don't know how to go to the fourth floor.",
+    "I'm sorry, this is not my size. I'm going to need a smaller one.",
+    "My flight arrived at six, in the morning, and my suitcase is not here on the belt.",
+    "I'm going to be late. I'm going to miss the tour. I'm going to call them now. I'm going to explain the problem, and I'm going to ask for another day.",
+    "My bag is not here, so I'm going to wait ten more minutes, then I'm going to ask at the desk, and I'm going to call the airline.",
+    "There is a problem with my order. I asked for the salad with no onion, and this one has onion, so I can't eat it. Could you change it, please? I'm not in a hurry, but I would like something else." ],
+  [ "No, thank you. I'm not going to go to the show tonight. I'm going to go to bed early, because tomorrow I'm going to go to the museum.",
+    "Thank you, but I don't want to buy it today. I want to think about it first.",
+    "Not on Monday, sorry. I'm busy at ten, and in the afternoon I have a tour.",
+    "I'm going to say no this time. I'm going to be tired. I'm going to need a rest. I'm going to stay at the hotel, and I'm going to go out tomorrow.",
+    "Thank you, but I'm going to walk a little, I'm going to look around, and I'm going to decide later.",
+    "That is very kind, but I think I will pass today. I walked a lot this morning and my feet hurt, so I'm going to have a coffee here and then go back to the hotel. Maybe tomorrow." ],
+  [ "Excuse me, how do I go to Central Park? Can I go to the park on foot, or do I go to the subway first?",
+    "Excuse me, I want to find the museum. Is it far from here?",
+    "Is the entrance on Madison Avenue? I have to be there at four, and I'm in a hurry.",
+    "I'm going to ask you something. I'm going to visit the park. I'm going to walk there. I'm going to need twenty minutes, and I'm going to be late.",
+    "I'm going to walk to the park, then I'm going to take the subway, and I'm going to meet my friend at six.",
+    "Excuse me, I'm looking for Central Park. I know it is near here, but I am not sure which street. I'm going to walk, because it is a nice day, so I need the way on foot and not the subway." ],
+  [ "I'm not going to go to the museum today. I'm going to go to the park, and tomorrow I'm going to go to the museum.",
+    "It's raining, so I'm not going to walk. I'm going to take the subway instead.",
+    "The tour is on Tuesday now, at eleven, so I am free in the morning on Monday.",
+    "I'm going to change my plan. I'm going to stay here. I'm going to have lunch. I'm going to rest, and I'm going to go out later.",
+    "I'm not going to visit the museum today. I'm going to buy the tickets online, and I'm going to come back on Thursday.",
+    "I was going to go shopping this afternoon, but it is too cold, so I'm going to change the plan. I'm going to have a long lunch, and then I'm going to see the museum, because it is open until eight." ]
+];
+
+var cur = [0, 0, 0], spun = false;
+var thinkTick = null, speakTick = null, speakSecs = 0, speaking = false;
+
+function el(id){ return document.getElementById(id); }
+
+function spin(){
+  stopThink();
+  stopSpeak(true);
+  el("ex").className = "ex hidden";
+  el("exb").textContent = "See an example";
+  el("think").textContent = "30";
+  el("speak").textContent = "0s";
+  speakSecs = 0;
+  var n = 0;
+  var roll = setInterval(function(){
+    cur = [
+      Math.floor(Math.random() * PLACES.length),
+      Math.floor(Math.random() * TASKS.length),
+      Math.floor(Math.random() * CHALLENGES.length)
+    ];
+    el("w1").textContent = PLACES[cur[0]];
+    el("w2").textContent = TASKS[cur[1]];
+    el("w3").textContent = CHALLENGES[cur[2]];
+    n++;
+    if (n > 12){
+      clearInterval(roll);
+      spun = true;
+      el("msg").className = "msg good";
+      el("msg").innerHTML = "Think for thirty seconds. Do not write anything. Then press Start speaking and talk.";
+    }
+  }, 90);
+}
+
+function startThink(){
+  stopThink();
+  var left = 30;
+  el("think").textContent = left;
+  thinkTick = setInterval(function(){
+    left--;
+    el("think").textContent = left;
+    if (left <= 0){
+      stopThink();
+      el("think").textContent = "GO";
+      el("msg").className = "msg good";
+      el("msg").textContent = "Time is up. Press Start speaking.";
+    }
+  }, 1000);
+}
+
+function stopThink(){
+  if (thinkTick){ clearInterval(thinkTick); thinkTick = null; }
+}
+
+function toggleSpeak(){
+  if (!speaking){
+    speaking = true;
+    el("spk").textContent = "Stop";
+    el("msg").className = "msg";
+    el("msg").textContent = "Keep going. Do not stop to look for a word.";
+    speakTick = setInterval(function(){
+      speakSecs++;
+      el("speak").textContent = speakSecs + "s";
+    }, 1000);
+  } else {
+    stopSpeak(false);
+  }
+}
+
+function stopSpeak(silent){
+  if (speakTick){ clearInterval(speakTick); speakTick = null; }
+  speaking = false;
+  el("spk").textContent = "Start speaking";
+  if (!silent && speakSecs > 0){
+    el("msg").className = "msg good";
+    el("msg").innerHTML = "You spoke for <strong>" + speakSecs + " seconds</strong>. Write that number down.";
+  }
+}
+
+function showExample(){
+  var box = el("ex");
+  if (!spun){
+    box.className = "ex";
+    box.innerHTML = "Press Spin first.";
+    return;
+  }
+  if (box.className.indexOf("hidden") === -1){
+    box.className = "ex hidden";
+    el("exb").textContent = "See an example";
+    return;
+  }
+  box.className = "ex";
+  box.innerHTML =
+    "<strong>The scene</strong>" + SCENE[cur[0]] +
+    '<div class="sep"></div>' +
+    "<strong>One way to do it, " + CHALLENGES[cur[2]] + "</strong>" + MODEL[cur[1]][cur[2]] +
+    '<div class="sep"></div>' +
+    "This is only one example. Say it your way, and say more than this.";
+  el("exb").textContent = "Hide the example";
+}
+
+spin();
+</script>
+</body>
+</html>
