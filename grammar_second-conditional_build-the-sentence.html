@@ -1,0 +1,174 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Second Conditional: Build the Sentence</title>
+<style>
+  :root{--navy:#1B2A4A;--orange:#B5651D;--gold:#8A5A00;--green:#2E7D32;--red:#C0392B;}
+  *{box-sizing:border-box;}
+  body{font-family:'Segoe UI',Tahoma,Geneva,Verdana,sans-serif;background:linear-gradient(135deg,#FBF7F0 0%,#F0E6D6 100%);margin:0;padding:20px;color:#222;}
+  .wrap{max-width:680px;margin:0 auto;}
+  h1{color:var(--navy);text-align:center;margin:0 0 4px;font-size:25px;}
+  .subtitle{text-align:center;color:var(--gold);font-style:italic;margin-bottom:12px;}
+  .instructions{background:#fff;border-left:5px solid var(--orange);padding:12px 18px;border-radius:8px;margin-bottom:16px;font-size:15px;}
+  .hidden{display:none !important;}
+  .stats{text-align:center;font-weight:700;color:var(--navy);margin-bottom:12px;font-size:18px;}
+  .stats span{color:var(--orange);}
+  .panel{background:#fff;border-radius:14px;padding:22px;box-shadow:0 6px 18px rgba(0,0,0,.12);}
+  .label{font-size:13px;color:#888;text-align:center;margin-bottom:10px;}
+  .hint{font-size:16px;color:var(--navy);text-align:center;padding:12px;background:#fff8ec;border:2px solid var(--orange);border-radius:12px;margin-bottom:14px;font-weight:600;}
+  .answer{min-height:64px;display:flex;flex-wrap:wrap;gap:6px;justify-content:center;align-items:center;padding:10px;border:3px dashed var(--orange);border-radius:12px;background:#fff8ec;margin-bottom:14px;}
+  .answer.right{border-style:solid;border-color:var(--green);background:#e8f5e9;}
+  .answer.wrong{border-style:solid;border-color:var(--red);background:#fdecea;}
+  .chip{border:2px solid var(--navy);border-radius:10px;background:#fff;color:var(--navy);padding:8px 12px;font-size:17px;cursor:pointer;user-select:none;}
+  .chip:hover{background:#f0f4fa;}
+  .chip.placed{background:#eef3fb;}
+  .bank{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin-bottom:12px;min-height:50px;}
+  .explain{margin-top:12px;padding:12px 16px;border-radius:8px;background:#f0f4fa;color:var(--navy);font-size:14.5px;}
+  .center{text-align:center;}
+  button{background:var(--orange);color:#fff;border:none;padding:11px 22px;border-radius:8px;font-size:15px;cursor:pointer;margin:4px;}
+  button:hover{background:var(--gold);}
+  button.secondary{background:#eee;color:var(--navy);}
+  #win{text-align:center;background:#fff;border-radius:14px;padding:26px;box-shadow:0 6px 18px rgba(0,0,0,.12);}
+  #win h2{color:var(--green);}
+  footer{margin-top:22px;text-align:center;font-size:13px;color:#888;}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>Second Conditional</h1>
+  <div class="subtitle">Build the Sentence</div>
+  <div class="instructions">Tap the words in the right order to build the sentence. Tap a word in the box to take it back, or press Undo. Press Check when you finish.</div>
+  <div class="stats">Correct on the first try: <span id="score">0</span> / 8</div>
+
+  <div class="panel" id="panel">
+    <div class="label" id="label"></div>
+    <div class="hint" id="hint"></div>
+    <div class="answer" id="answer"></div>
+    <div class="bank" id="bank"></div>
+    <div class="center">
+      <button class="secondary" onclick="undo()">Undo</button>
+      <button id="checkBtn" onclick="check()">Check</button>
+      <button id="nextBtn" class="hidden" onclick="next()">Next</button>
+    </div>
+    <div class="explain hidden" id="explain"></div>
+  </div>
+
+  <div id="win" class="hidden">
+    <h2>Great work!</h2>
+    <p id="winText"></p>
+    <button onclick="init()">Play again</button>
+  </div>
+  <footer>Inglés con Cin &middot; Interactive English Practice</footer>
+</div>
+<script>
+const items = [
+  {hint:"Imagine you have unlimited power for one day.", s:"If I were omnipotent for a day, I would stop all wars.", why:"If + past simple (were), then would + base verb (stop)."},
+  {hint:"Rachel dreams about a wish.", s:"If I had a wish, I would wish for more time.", why:"If + past simple (had), then would + base verb (wish)."},
+  {hint:"Ask a friend about an imaginary situation.", s:"What would you do if you were rich?", why:"Question: what + would + subject + base verb, then if + past simple (were)."},
+  {hint:"Talk about feeling insecure.", s:"She would feel less insecure if she had a plan.", why:"would + base verb in the result part, and the past simple (had) after if."},
+  {hint:"A team has no clear goals.", s:"If we had a plan, we would feel more peaceful.", why:"If + past simple (had), then would + base verb (feel)."},
+  {hint:"A person does not accept a low salary.", s:"I wouldn't be satisfied if I earned less money.", why:"wouldn't + base verb (be), and the past simple (earned) after if."},
+  {hint:"A teenager wants more freedom.", s:"If he had more independence, he would feel happier.", why:"If + past simple (had), then would + base verb (feel)."},
+  {hint:"A perfect place to sleep.", s:"If I could sleep anywhere, I would choose a peaceful beach.", why:"could works as the past form after if, and would + base verb gives the imaginary result."}
+];
+let order=[], idx=0, score=0, firstTry=true, bank=[], placed=[], solved=false;
+
+function shuffle(a){const c=[...a];for(let i=c.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[c[i],c[j]]=[c[j],c[i]];}return c;}
+
+function tokens(s){ return s.split(' '); }
+
+function init(){
+  order = shuffle(items.map((_,i)=>i));
+  idx = 0; score = 0;
+  document.getElementById('score').textContent = 0;
+  document.getElementById('win').classList.add('hidden');
+  document.getElementById('panel').classList.remove('hidden');
+  load();
+}
+
+function load(){
+  const it = items[order[idx]];
+  firstTry = true; solved = false;
+  const t = tokens(it.s);
+  bank = shuffle(t.map((w,i)=>({w:w, id:i})));
+  placed = [];
+  document.getElementById('label').textContent = 'Sentence ' + (idx+1) + ' of ' + items.length;
+  document.getElementById('hint').textContent = it.hint;
+  document.getElementById('explain').classList.add('hidden');
+  document.getElementById('nextBtn').classList.add('hidden');
+  document.getElementById('checkBtn').classList.remove('hidden');
+  render();
+}
+
+function render(){
+  const ans = document.getElementById('answer');
+  ans.className = 'answer';
+  ans.innerHTML = '';
+  placed.forEach((c, k) => {
+    const d = document.createElement('div');
+    d.className = 'chip placed';
+    d.textContent = c.w;
+    d.addEventListener('click', () => { if(solved) return; placed.splice(k,1); bank.push(c); render(); });
+    ans.appendChild(d);
+  });
+  const b = document.getElementById('bank');
+  b.innerHTML = '';
+  bank.forEach((c, k) => {
+    const d = document.createElement('div');
+    d.className = 'chip';
+    d.textContent = c.w;
+    d.addEventListener('click', () => { if(solved) return; bank.splice(k,1); placed.push(c); render(); });
+    b.appendChild(d);
+  });
+}
+
+function undo(){
+  if(solved || placed.length === 0) return;
+  bank.push(placed.pop());
+  render();
+}
+
+function check(){
+  if(solved) return;
+  const it = items[order[idx]];
+  const ex = document.getElementById('explain');
+  const ans = document.getElementById('answer');
+  if(placed.length < tokens(it.s).length){
+    ex.textContent = 'Use all the words first.';
+    ex.classList.remove('hidden');
+    return;
+  }
+  const attempt = placed.map(c => c.w).join(' ');
+  if(attempt === it.s){
+    solved = true;
+    ans.classList.add('right');
+    if(firstTry){ score++; document.getElementById('score').textContent = score; }
+    ex.textContent = 'Correct! ' + it.why;
+    ex.classList.remove('hidden');
+    document.getElementById('checkBtn').classList.add('hidden');
+    document.getElementById('nextBtn').classList.remove('hidden');
+  } else {
+    firstTry = false;
+    ans.classList.add('wrong');
+    ex.textContent = 'Not quite. Remember: if + past simple, then would + base verb. Press Undo or tap a word to change it.';
+    ex.classList.remove('hidden');
+  }
+}
+
+function next(){
+  idx++;
+  if(idx >= items.length){
+    document.getElementById('panel').classList.add('hidden');
+    document.getElementById('win').classList.remove('hidden');
+    document.getElementById('winText').textContent = 'You got ' + score + ' of ' + items.length + ' right on the first try.';
+  } else {
+    load();
+  }
+}
+
+init();
+</script>
+</body>
+</html>

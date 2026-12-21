@@ -1,0 +1,145 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Feelings and Personality: Word Roulette</title>
+<style>
+  :root{--navy:#1B2A4A;--orange:#B5651D;--gold:#8A5A00;--green:#2E7D32;--red:#C0392B;--violet:#6A4FB3;}
+  *{box-sizing:border-box;}
+  body{font-family:'Segoe UI',Tahoma,Geneva,Verdana,sans-serif;background:linear-gradient(135deg,#FBF7F0 0%,#F0E6D6 100%);margin:0;padding:20px;color:#222;}
+  .wrap{max-width:640px;margin:0 auto;}
+  h1{color:var(--navy);text-align:center;margin:0 0 4px;font-size:25px;}
+  .subtitle{text-align:center;color:var(--gold);font-style:italic;margin-bottom:12px;}
+  .instructions{background:#fff;border-left:5px solid var(--orange);padding:12px 18px;border-radius:8px;margin-bottom:16px;font-size:15px;}
+  .hidden{display:none !important;}
+  .stats{text-align:center;font-weight:700;color:var(--navy);margin-bottom:12px;font-size:18px;}
+  .stats span{color:var(--orange);}
+  .panel{background:#fff;border-radius:14px;padding:26px;box-shadow:0 6px 18px rgba(0,0,0,.12);text-align:center;}
+  .word{font-size:40px;font-weight:700;color:var(--violet);background:#EDE7F6;border:3px solid var(--violet);border-radius:16px;padding:30px 12px;margin-bottom:16px;min-height:112px;display:flex;align-items:center;justify-content:center;}
+  .word.spinning{color:#8c7bc2;border-style:dashed;}
+  .task{font-size:17px;color:var(--navy);margin-bottom:14px;font-weight:600;}
+  .reveal{margin:12px 0;padding:12px 16px;border-radius:8px;background:#FFF1DC;color:#7A4300;font-size:15px;text-align:left;}
+  button{background:var(--orange);color:#fff;border:none;padding:11px 22px;border-radius:8px;font-size:15px;cursor:pointer;margin:4px;}
+  button:hover{background:var(--gold);}
+  button.secondary{background:#eee;color:var(--navy);}
+  button.done{background:var(--green);}
+  button:disabled{opacity:.5;cursor:default;}
+  #win{text-align:center;background:#fff;border-radius:14px;padding:26px;box-shadow:0 6px 18px rgba(0,0,0,.12);}
+  #win h2{color:var(--green);}
+  footer{margin-top:22px;text-align:center;font-size:13px;color:#888;}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>Feelings and Personality</h1>
+  <div class="subtitle">Word Roulette</div>
+  <div class="instructions">Press Spin. A word appears. Say a sentence with that word. Press Show meaning only if you need help. Press Done when you have finished the word.</div>
+  <div class="stats">Words done: <span id="count">0</span> / 8</div>
+
+  <div class="panel" id="panel">
+    <div class="word" id="word">?</div>
+    <div class="task hidden" id="task">Say a sentence with this word.</div>
+    <div class="reveal hidden" id="reveal"></div>
+    <div>
+      <button id="spinBtn" onclick="spin()">Spin</button>
+      <button id="showBtn" class="secondary hidden" onclick="showMeaning()">Show meaning</button>
+      <button id="doneBtn" class="done hidden" onclick="doneWord()">Done</button>
+    </div>
+  </div>
+
+  <div id="win" class="hidden">
+    <h2>Well done!</h2>
+    <p>You used all 8 words.</p>
+    <button onclick="init()">Play again</button>
+  </div>
+  <footer>Inglés con Cin &middot; Interactive English Practice</footer>
+</div>
+<script>
+const words = [
+  {w:"omnipotent", m:"having unlimited power", e:"If I were omnipotent, I would end all diseases."},
+  {w:"insecure", m:"not confident about yourself", e:"She feels insecure about her English."},
+  {w:"to reassure someone", m:"to make someone feel less worried", e:"The doctor reassured her that everything was fine."},
+  {w:"peaceful", m:"calm and quiet, without problems", e:"The beach was so peaceful in the morning."},
+  {w:"satisfied", m:"happy because you have what you wanted", e:"I am satisfied with my results."},
+  {w:"possibilities", m:"things that could happen or that you could do", e:"A new city is full of possibilities."},
+  {w:"independence", m:"being able to live and decide by yourself", e:"She moved out to get her independence."},
+  {w:"a plan", m:"an idea about what you will do", e:"We have a plan for the weekend."}
+];
+let pool=[], current=null, done=0, spinning=false, timer=null;
+
+function init(){
+  pool = words.map((_,i)=>i);
+  done = 0; current = null; spinning = false;
+  clearInterval(timer);
+  document.getElementById('count').textContent = 0;
+  document.getElementById('win').classList.add('hidden');
+  document.getElementById('panel').classList.remove('hidden');
+  resetPanel();
+}
+
+function resetPanel(){
+  const w = document.getElementById('word');
+  w.textContent = '?';
+  w.classList.remove('spinning');
+  document.getElementById('task').classList.add('hidden');
+  document.getElementById('reveal').classList.add('hidden');
+  document.getElementById('showBtn').classList.add('hidden');
+  document.getElementById('doneBtn').classList.add('hidden');
+  document.getElementById('spinBtn').classList.remove('hidden');
+  document.getElementById('spinBtn').disabled = false;
+}
+
+function spin(){
+  if(spinning || pool.length === 0) return;
+  spinning = true;
+  document.getElementById('spinBtn').disabled = true;
+  document.getElementById('task').classList.add('hidden');
+  document.getElementById('reveal').classList.add('hidden');
+  const w = document.getElementById('word');
+  w.classList.add('spinning');
+  let ticks = 0;
+  const total = 14;
+  timer = setInterval(() => {
+    const idx = pool[Math.floor(Math.random()*pool.length)];
+    w.textContent = words[idx].w;
+    ticks++;
+    if(ticks >= total){
+      clearInterval(timer);
+      current = pool[Math.floor(Math.random()*pool.length)];
+      w.textContent = words[current].w;
+      w.classList.remove('spinning');
+      spinning = false;
+      document.getElementById('task').classList.remove('hidden');
+      document.getElementById('showBtn').classList.remove('hidden');
+      document.getElementById('doneBtn').classList.remove('hidden');
+      document.getElementById('spinBtn').classList.add('hidden');
+    }
+  }, 90);
+}
+
+function showMeaning(){
+  if(current === null) return;
+  const r = document.getElementById('reveal');
+  r.textContent = 'Meaning: ' + words[current].m + '. Example: ' + words[current].e;
+  r.classList.remove('hidden');
+}
+
+function doneWord(){
+  if(current === null) return;
+  pool = pool.filter(i => i !== current);
+  current = null;
+  done++;
+  document.getElementById('count').textContent = done;
+  if(pool.length === 0){
+    document.getElementById('panel').classList.add('hidden');
+    document.getElementById('win').classList.remove('hidden');
+  } else {
+    resetPanel();
+  }
+}
+
+init();
+</script>
+</body>
+</html>
