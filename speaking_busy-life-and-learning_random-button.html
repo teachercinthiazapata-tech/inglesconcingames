@@ -1,0 +1,112 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Busy Life and Learning: Random Button</title>
+<style>
+  :root{--peach:#FFD8C2;--mint:#C8EFE0;--coral:#F27B6B;--navy:#1F3A5F;--cream:#FFF8F2;--sun:#FFE08A;--green:#2E9E6B;}
+  *{box-sizing:border-box;}
+  body{margin:0;font-family:"Segoe UI",Arial,sans-serif;background:var(--cream);color:var(--navy);}
+  .hidden{display:none !important;}
+  header{background:var(--navy);color:#fff;padding:18px 16px;text-align:center;}
+  header h1{margin:0;font-size:1.5rem;}
+  header p{margin:6px 0 0;opacity:.85;font-size:.95rem;}
+  main{max-width:900px;margin:0 auto;padding:16px;}
+  .wheels{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-bottom:16px;}
+  .wheel{background:#fff;border-radius:16px;padding:14px;box-shadow:0 4px 14px rgba(31,58,95,.1);text-align:center;min-height:170px;display:flex;flex-direction:column;}
+  .wheel h2{margin:0 0 8px;font-size:1rem;text-transform:uppercase;letter-spacing:.05em;}
+  .w1 h2{color:#C4553F;} .w2 h2{color:#2E7D5B;} .w3 h2{color:#8A6A00;}
+  .slot{flex:1;display:flex;align-items:center;justify-content:center;border-radius:12px;padding:12px;font-size:1.15rem;font-weight:600;line-height:1.35;}
+  .w1 .slot{background:var(--peach);} .w2 .slot{background:var(--mint);} .w3 .slot{background:var(--sun);}
+  .slot.rolling{opacity:.55;}
+  .lock{margin-top:8px;background:none;border:2px solid var(--navy);border-radius:999px;padding:5px 12px;cursor:pointer;color:var(--navy);font-weight:600;font-size:.85rem;}
+  .lock.on{background:var(--navy);color:#fff;}
+  .controls{display:flex;flex-wrap:wrap;gap:10px;justify-content:center;margin-bottom:16px;}
+  .btn{background:var(--coral);color:#fff;border:none;border-radius:999px;padding:14px 26px;font-size:1.05rem;cursor:pointer;font-weight:700;}
+  .btn.secondary{background:var(--navy);font-size:.95rem;padding:12px 20px;}
+  .btn:disabled{opacity:.5;cursor:default;}
+  .card{background:#fff;border-radius:16px;padding:16px;box-shadow:0 4px 14px rgba(31,58,95,.1);margin-bottom:16px;}
+  .timer{font-size:2.4rem;font-weight:800;text-align:center;margin:4px 0;}
+  .phase{text-align:center;font-weight:600;}
+  .steps{margin:0;padding-left:20px;line-height:1.6;}
+  .count{text-align:center;font-size:.9rem;opacity:.8;}
+  footer{text-align:center;font-size:.85rem;opacity:.7;padding:16px;}
+  @media (max-width:640px){.wheels{grid-template-columns:1fr;}.wheel{min-height:auto;}}
+</style>
+</head>
+<body>
+<header>
+  <h1>Random Button</h1>
+  <p>Busy life and learning: topic + format + constraint</p>
+</header>
+<main>
+  <section class="wheels">
+    <div class="wheel w1"><h2>Topic</h2><div class="slot" id="s0">Press the button!</div><button class="lock" data-i="0">Lock</button></div>
+    <div class="wheel w2"><h2>Format</h2><div class="slot" id="s1">?</div><button class="lock" data-i="1">Lock</button></div>
+    <div class="wheel w3"><h2>Constraint</h2><div class="slot" id="s2">?</div><button class="lock" data-i="2">Lock</button></div>
+  </section>
+
+  <div class="controls">
+    <button class="btn" id="spin">Spin the wheels</button>
+    <button class="btn secondary" id="think">Start: 30 s to think</button>
+    <button class="btn secondary" id="newc">Round 2: new constraint</button>
+  </div>
+
+  <section class="card">
+    <div class="phase" id="phase">How it works</div>
+    <div class="timer hidden" id="timer">0:30</div>
+    <ol class="steps" id="steps">
+      <li>Spin the wheels. Lock a wheel if you want to keep it.</li>
+      <li>Think for 30 seconds. Don't write anything.</li>
+      <li>Speak for 60 seconds.</li>
+      <li>Round 2: same topic and format, a new constraint.</li>
+      <li>Feedback: two things you said well, one thing you wanted to say.</li>
+    </ol>
+    <p class="count" id="count"></p>
+  </section>
+</main>
+<footer>Inglés con Cin</footer>
+
+<script>
+const banks = [
+  ["How to remember new words","Your perfect weekend","How you switch off after work","Your best memory of this year","Something you want to learn next year","Social media: love it or hate it?","How to survive a busy December","The best advice you ever got","A place you want to visit","How you organize your week","Coffee: friend or enemy?","Studying vs working: which is harder?","A habit you want to change","Your favourite way to relax","How you plan a trip"],
+  ["As if I were five","As a voice note to a friend","As a podcast host","To someone who has never been to Argentina","As a news headline plus three sentences","As a TV advert","As advice to your younger self","In a job interview","As a tip for busy people"],
+  ["Use The more..., the... twice","Use two phrases from your Phrase Bank","Only in the past","Without the word \"very\"","In 45 seconds","Use two phrasal verbs: map out, switch off, free up, burn out","Give one reason and one example","Use overwhelmed or overwhelming","Use it makes sense and break it down","Start every sentence differently"]
+];
+const locked=[false,false,false];
+let current=["","",""], spins=0, tick=null;
+const slots=[0,1,2].map(i=>document.getElementById("s"+i));
+function pick(i,avoid){let v;do{v=banks[i][Math.floor(Math.random()*banks[i].length)];}while(banks[i].length>1&&v===avoid);return v;}
+function roll(which,done){
+  which.forEach(i=>slots[i].classList.add("rolling"));
+  let n=0;const it=setInterval(()=>{
+    which.forEach(i=>{slots[i].textContent=pick(i);});
+    if(++n>=12){clearInterval(it);which.forEach(i=>{current[i]=pick(i,current[i]);slots[i].textContent=current[i];slots[i].classList.remove("rolling");});done&&done();}
+  },70);
+}
+document.getElementById("spin").onclick=()=>{
+  const which=[0,1,2].filter(i=>!locked[i]);
+  if(!which.length)return;
+  stopTimer();roll(which,()=>{spins++;document.getElementById("count").textContent="Spins so far: "+spins;setPhase("Ready? Press Start.");});
+};
+document.getElementById("newc").onclick=()=>{stopTimer();roll([2],()=>setPhase("Round 2: same topic and format, new constraint. Press Start."));};
+document.querySelectorAll(".lock").forEach(b=>b.onclick=()=>{const i=+b.dataset.i;locked[i]=!locked[i];b.classList.toggle("on",locked[i]);b.textContent=locked[i]?"Locked":"Lock";});
+function setPhase(t){document.getElementById("phase").textContent=t;}
+function stopTimer(){if(tick){clearInterval(tick);tick=null;}document.getElementById("timer").classList.add("hidden");}
+function countdown(sec,label,next){
+  const el=document.getElementById("timer");el.classList.remove("hidden");setPhase(label);
+  let s=sec;const show=()=>{el.textContent=Math.floor(s/60)+":"+String(s%60).padStart(2,"0");};show();
+  tick=setInterval(()=>{s--;show();if(s<=0){clearInterval(tick);tick=null;next&&next();}},1000);
+}
+document.getElementById("think").onclick=()=>{
+  if(!current[0]){setPhase("Spin the wheels first!");return;}
+  stopTimer();
+  countdown(30,"Think: 30 seconds, no writing",()=>{
+    const sec=current[2].indexOf("45 seconds")>-1?45:60;
+    countdown(sec,"Speak now!",()=>{setPhase("Time! Two things you said well, one thing you wanted to say.");});
+  });
+};
+</script>
+</body>
+</html>
